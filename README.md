@@ -1,43 +1,38 @@
-# DiscScene
+# ![DiscScene](docs/banner.png)
 
-DiscScene es un visualizador portátil para Windows x64. Muestra la caja del álbum en 3D, el CD, las letras disponibles y las barras de nivel mientras escuchas música.
+Abre la caja del álbum en 3D, gira el CD con el ratón y sigue la letra mientras escuchas música. DiscScene es un visualizador portátil para Windows x64.
 
-## Descargar y abrir
+**[⬇️ Descargar DiscScene para Windows x64](https://github.com/PedroSandovalFernandez/DiscScene/releases/latest/download/DiscScene-portable-win-x64.zip)** · [Ver versiones](https://github.com/PedroSandovalFernandez/DiscScene/releases)
 
-1. Descarga `DiscScene-portable-win-x64.zip` desde [Releases](../../releases).
-2. Extrae el ZIP en una carpeta donde puedas escribir y abre `DiscScene.exe`.
-3. Reproduce música en AIMP o en un reproductor compatible con las sesiones de medios de Windows.
+![DiscScene muestra la portada de I Can Hear the Heart Beating as One de Yo La Tengo junto al CD](docs/screenshots/portada.jpg)
 
-Para actualizar, cierra DiscScene y extrae la nueva versión en la misma carpeta. Los ajustes y el arte se guardan junto al ejecutable. Consulta la [guía de uso](LEEME.txt) para configurar las imágenes locales y las descargas automáticas.
+## 🎧 Primeros pasos
 
-## Reproductores compatibles
+1. Extrae el ZIP en una carpeta donde puedas escribir.
+2. Abre `DiscScene.exe`.
+3. Reproduce música en AIMP, Spotify o un reproductor compatible con las sesiones de medios de Windows.
 
-- Con **AIMP**, DiscScene puede leer imágenes junto a la música y guardar copias si lo autorizas.
-- Con otros reproductores (Spotify, navegador, etc.) usa la API de medios de Windows (GSMTC). Crea una carpeta por álbum en `Albums\Artista\Álbum` junto al ejecutable y guarda ahí la miniatura del reproductor.
+DiscScene guarda los ajustes en `DiscScene.ini` y el arte en `Albums`, junto al ejecutable. Para actualizar, cierra la app y extrae la nueva versión en esa misma carpeta.
 
-La configuración portátil se guarda en `DiscScene.ini`. En Ajustes puedes importar un archivo INI de una versión anterior.
+## 💿 Explora el álbum
 
-## Controles
+| Vista en perspectiva | Lomo |
+| --- | --- |
+| ![Caja en perspectiva con el CD](docs/screenshots/perspectiva.jpg) | ![Lomo de la caja y etiqueta del disco](docs/screenshots/lomo.jpg) |
+| **Contraportada** | **Caja abierta** |
+| ![Contraportada con la lista de canciones](docs/screenshots/contraportada.jpg) | ![Caja abierta con la portada y la contraportada](docs/screenshots/caja-abierta.jpg) |
 
-- **Caja:** un clic la abre o la cierra; mantener presionado y arrastrar la gira. Al soltarla, a los 10 s vuelve a girar sola.
-- **CD:** mantén pulsado el botón izquierdo para detener el giro. Arrastra alrededor del centro para girarlo a mano. Al soltarlo se reanuda el giro automático si está activado y hay música en reproducción.
+- **Caja** · Haz clic para abrirla o cerrarla. Arrastra para girarla.
+- **CD** · Mantén pulsado el botón izquierdo para detenerlo y arrastra alrededor del centro para girarlo a mano.
+- **Vistas** · Mueve el ratón para mostrar la barra de controles y elige Frente, Trasera, Lomo, Abrir, Dentro o CD.
 
-La barra de iconos aparece al mover el ratón y se oculta sola. Tiene tres grupos: vistas (Frente, Trasera, Lomo, Abrir, Dentro, CD) | arte (elegir y buscar faltantes) | ajustes. Al pasar el ratón sobre un botón se muestra qué hace. La interfaz se dibuja con Direct2D para que la descarga de arte (que usa GDI+ en segundo plano) no frene la animación. Si algún frame tarda más de 50 ms, queda anotado en `slow_frames.log` junto al exe.
+## Arte y personalización
 
-## Caja
+DiscScene puede buscar las imágenes que faltan en MusicBrainz, Cover Art Archive y Coveralia. En **Arte** puedes editar el nombre del álbum y del artista, comparar ediciones y elegir imágenes para cada parte de la caja.
 
-Para cambiar las medidas o los detalles de la caja, edita `tools/build_miau_case.py` y ejecútalo antes de compilar para regenerar `resources/jewelcase-miau.miaumesh`.
+Con **AIMP** también puedes usar imágenes de la carpeta de la canción y guardar copias allí. La [guía de uso](LEEME.txt) explica los nombres y formatos admitidos.
 
-## Escena y biblioteca
-
-La escena usa la caja 3D y un CD con panel 2D opcional. En Ajustes puedes cambiar
-la visibilidad, el giro, las letras, las barras de nivel y el acabado. En Arte
-puedes buscar por álbum y artista, elegir archivos y guardar las selecciones.
-
-Los datos se guardan junto a DiscScene.exe en DiscScene.ini y Albums.
-Las imágenes de la biblioteca son opcionales. AIMP proporciona la ruta real del
-archivo y permite guardar copias junto a la música cuando se activa esa opción.
-Consulta LEEME.txt para ver los nombres y formatos.
+En **Ajustes** puedes mostrar u ocultar la letra, el CD y las barras de nivel, cambiar el acabado de la caja y ajustar la velocidad de giro. Usa **Restaurar ajustes** para recuperar los valores visuales predeterminados.
 
 ## Compilar desde el código fuente
 
@@ -48,7 +43,9 @@ cmake -S . -B build -A x64
 cmake --build build --config Release
 ```
 
-Resultado: `build\bin\Release\DiscScene.exe`, un solo exe con los recursos incluidos.
+El ejecutable con los recursos incluidos se genera en `build\bin\Release\DiscScene.exe`.
+
+Para modificar la geometría de la caja, edita y ejecuta `tools/build_miau_case.py` antes de compilar.
 
 ## Créditos
 
