@@ -1,0 +1,19 @@
+#pragma code_page(65001)
+#include <windows.h>
+#include "resource.h"
+IDR_MIAU_TRAY RCDATA "tray.miautex"
+IDR_MIAU_MARKER_FONT RCDATA "fonts/PermanentMarker-Regular.ttf"
+IDR_CASE_MIAU_MESH RCDATA "jewelcase-miau.miaumesh"
+
+IDD_ARTWORK_SEARCH DIALOGEX 0, 0, 242, 100
+STYLE DS_SETFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Buscar arte"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT "&Álbum", -1, 10, 10, 222, 10
+    EDITTEXT IDC_SEARCH_ALBUM, 10, 22, 222, 14, ES_AUTOHSCROLL
+    LTEXT "&Artista", -1, 10, 43, 222, 10
+    EDITTEXT IDC_SEARCH_ARTIST, 10, 55, 222, 14, ES_AUTOHSCROLL
+    DEFPUSHBUTTON "&Buscar", IDOK, 124, 78, 52, 14
+    PUSHBUTTON "Cancelar", IDCANCEL, 180, 78, 52, 14
+END

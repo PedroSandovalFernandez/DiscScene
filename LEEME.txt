@@ -1,0 +1,34 @@
+DiscScene · Versión portátil para Windows x64
+
+Extrae el ZIP en una carpeta donde puedas escribir. Abre DiscScene.exe
+y reproduce música en AIMP o en un reproductor que Windows reconozca.
+
+La app guarda DiscScene.ini, los registros y la carpeta Albums junto
+al ejecutable. Para mover la biblioteca, copia la carpeta completa.
+
+Mantén pulsado el botón izquierdo sobre el CD para detenerlo.
+Arrastra alrededor del centro para girarlo a mano. Al soltarlo,
+el giro automático se reanuda si está activado y la música suena.
+
+En Ajustes puedes elegir la escena, las barras, el acabado y las fuentes
+de arte. En Arte puedes editar el álbum y el artista, buscar imágenes o
+elegir archivos. Guarda los cambios antes de cerrar la galería.
+
+Restaurar ajustes recupera los valores visuales de DiscScene.
+Pulsa Guardar cambios para conservarlos o Cancelar para volver a los
+valores anteriores. La biblioteca y las fuentes de arte se conservan.
+
+Con AIMP podrás usar imágenes que estén junto a los archivos de música.
+Activa la opción en Arte y biblioteca. Los nombres predeterminados son
+cover, back, cd, tray y booklet. También se admiten front y folder como
+alternativas para portada y CD. Los formatos son JPG, JPEG, PNG y BMP.
+Guardar copias junto a la música es opcional y conserva los archivos
+existentes. Las sesiones de Windows usan la carpeta Albums del programa.
+
+La app usa MusicBrainz, Cover Art Archive y Coveralia para buscar arte.
+La portada también puede venir de la sesión de Windows o de iTunes.
+El año procede de los metadatos disponibles y puede faltar.
+
+Fuente incluida
+Permanent Marker Regular, distribuida bajo Apache License 2.0.
+Consulta la licencia y los créditos en la carpeta fonts.
