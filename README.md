@@ -1,10 +1,14 @@
 # ![DiscScene](docs/banner.png)
 
-Abre la caja del álbum en 3D, gira el CD con el ratón y sigue la letra mientras escuchas música. DiscScene es un visualizador portátil para Windows x64.
+**DiscScene** es un visualizador de música portátil para Windows x64. Detecta lo que escuchas en AIMP, Spotify o cualquier reproductor que comparta la información de la canción con Windows.
+
+Busca y descarga automáticamente la portada, la contraportada y el arte del CD cuando están disponibles. Guarda las imágenes por álbum para volver a mostrarlas al escuchar cualquier canción del mismo disco.
+
+Explora la caja en 3D, gira el CD con el ratón y sigue la letra mientras las barras de nivel reaccionan a la música.
 
 **[⬇️ Descargar DiscScene para Windows x64](https://github.com/PedroSandovalFernandez/DiscScene/releases/latest/download/DiscScene-portable-win-x64.zip)** · [Ver versiones](https://github.com/PedroSandovalFernandez/DiscScene/releases)
 
-![DiscScene muestra la portada de I Can Hear the Heart Beating as One de Yo La Tengo junto al CD](docs/screenshots/portada.jpg)
+![DiscScene en acción. La caja gira, se abre para mostrar el libreto y vuelve a la portada junto al CD.](docs/discscene.gif)
 
 ## 🎧 Primeros pasos
 
@@ -17,6 +21,8 @@ DiscScene guarda los ajustes en `DiscScene.ini` y el arte en `Albums`, junto al 
 En **Ajustes → Idioma** puedes elegir español, inglés, portugués de Brasil o francés. Pulsa **Guardar cambios** para aplicar el idioma sin reiniciar.
 
 ## 💿 Explora el álbum
+
+[Ver la portada y el CD en alta resolución](docs/screenshots/portada.jpg)
 
 | Vista en perspectiva | Lomo |
 | --- | --- |
