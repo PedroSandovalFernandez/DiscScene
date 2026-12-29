@@ -1,5 +1,9 @@
 # ![DiscScene](docs/banner.png)
 
+[Español](#español) · [English](#english)
+
+## Español
+
 **DiscScene** es un visualizador de música portátil para Windows x64. Detecta lo que escuchas en AIMP, Spotify o cualquier reproductor que comparta la información de la canción con Windows.
 
 Busca y descarga automáticamente la portada, la contraportada y el arte del CD cuando están disponibles. Guarda las imágenes por álbum para volver a mostrarlas al escuchar cualquier canción del mismo disco.
@@ -7,6 +11,16 @@ Busca y descarga automáticamente la portada, la contraportada y el arte del CD 
 Explora la caja en 3D, gira el CD con el ratón y sigue la letra mientras las barras de nivel reaccionan a la música.
 
 **[⬇️ Descargar DiscScene para Windows x64](https://github.com/PedroSandovalFernandez/DiscScene/releases/latest/download/DiscScene-portable-win-x64.zip)** · [Ver versiones](https://github.com/PedroSandovalFernandez/DiscScene/releases)
+
+## English
+
+**DiscScene** is a portable music visualizer for Windows x64. It detects what’s playing in AIMP, Spotify, or any player that shares track information with Windows.
+
+DiscScene automatically looks for the front cover, back cover, and CD artwork. It downloads available images and saves them by album so you can see them again when you play another track from the same record.
+
+Explore the 3D case, spin the CD with your mouse, and follow the lyrics as the level bars react to the music.
+
+**[⬇️ Download DiscScene for Windows x64](https://github.com/PedroSandovalFernandez/DiscScene/releases/latest/download/DiscScene-portable-win-x64.zip)** · [View releases](https://github.com/PedroSandovalFernandez/DiscScene/releases) · [Full guide in English](README.en.md) · [Español](#español)
 
 ![DiscScene en acción. La caja gira, se abre para mostrar el libreto y vuelve a la portada junto al CD.](docs/discscene.gif)
 
