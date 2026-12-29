@@ -28,6 +28,11 @@ constexpr ULONGLONG kVisualBatchMs=550;
 INT_PTR CALLBACK SearchDialogProc(HWND hwnd,UINT message,WPARAM wParam,LPARAM lParam) {
     constexpr int maxLength=512;
     if(message==WM_INITDIALOG) {
+        SetWindowTextW(hwnd,Tr(L"Buscar arte"));
+        SetDlgItemTextW(hwnd,IDC_SEARCH_ALBUM_LABEL,Tr(L"&Álbum"));
+        SetDlgItemTextW(hwnd,IDC_SEARCH_ARTIST_LABEL,Tr(L"&Artista"));
+        SetDlgItemTextW(hwnd,IDOK,Tr(L"&Buscar"));
+        SetDlgItemTextW(hwnd,IDCANCEL,Tr(L"Cancelar"));
         auto* terms=reinterpret_cast<ArtworkSearchTerms*>(lParam);
         SetWindowLongPtrW(hwnd,DWLP_USER,lParam);
         SendDlgItemMessageW(hwnd,IDC_SEARCH_ALBUM,EM_SETLIMITTEXT,maxLength,0);
@@ -44,7 +49,7 @@ INT_PTR CALLBACK SearchDialogProc(HWND hwnd,UINT message,WPARAM wParam,LPARAM lP
         GetDlgItemTextW(hwnd,IDC_SEARCH_ARTIST,artist,maxLength+1);
         ArtworkSearchTerms edited{Trim(album),Trim(artist)};
         if(edited.album.empty() || edited.artist.empty()) {
-            MessageBoxW(hwnd,L"Escribe el álbum y el artista.",L"Buscar arte",MB_OK|MB_ICONINFORMATION);
+            MessageBoxW(hwnd,Tr(L"Escribe el álbum y el artista."),Tr(L"Buscar arte"),MB_OK|MB_ICONINFORMATION);
             SetFocus(GetDlgItem(hwnd,edited.album.empty()?IDC_SEARCH_ALBUM:IDC_SEARCH_ARTIST));
             return TRUE;
         }
@@ -118,7 +123,7 @@ void EnsureArtworkClass() {
 ArtworkDialog::ArtworkDialog(OnlineArtworkDownloader& downloader,
                              std::shared_ptr<ConfigStore> config,
                              Logger& logger,
-                             std::function<void(const std::wstring&)> onArtworkChanged)
+                             std::function<void(const std::wstring&, ArtworkPart)> onArtworkChanged)
     :downloader_(downloader),config_(std::move(config)),logger_(logger),onArtworkChanged_(std::move(onArtworkChanged)) {}
 
 ArtworkDialog::~ArtworkDialog(){ Close(); DestroyBackBuffer(); }
@@ -159,8 +164,8 @@ void ArtworkDialog::Show(const TrackMetadata& metadata,const std::filesystem::pa
         const auto choices=downloader_.Options(view_.artworkPart,folder_,configSnapshot_.artworkRegion,configSnapshot_.excludedArtworkRegion);
         if(choices.empty()) {
             const auto ticket=downloader_.RequestArtwork(view_.artworkPart,metadata_,folder_,configSnapshot_);
-            view_.artworkStatus=ticket?std::wstring(L"Buscando opciones para ")+ArtworkPartNames[static_cast<size_t>(view_.artworkPart)]+L"...":
-                L"Activa las descargas para buscar arte";
+            view_.artworkStatus=ticket?std::wstring(Tr(L"Buscando opciones para "))+Tr(ArtworkPartNames[static_cast<size_t>(view_.artworkPart)])+L"...":
+                Tr(L"Activa las descargas para buscar arte");
         }
         InvalidateRect(hwnd_,nullptr,FALSE);
         return;
@@ -174,7 +179,7 @@ void ArtworkDialog::Show(const TrackMetadata& metadata,const std::filesystem::pa
     const int x=work.left+((work.right-work.left)-width_)/2;
     const int y=work.top+((work.bottom-work.top)-height_)/2;
     hwnd_=CreateWindowExW(WS_EX_APPWINDOW|WS_EX_WINDOWEDGE,kArtworkWindowClass,
-        L"Arte del álbum",WS_OVERLAPPEDWINDOW|WS_VISIBLE,
+        Tr(L"Arte del álbum"),WS_OVERLAPPEDWINDOW|WS_VISIBLE,
         x,y,width_,height_,nullptr,nullptr,g_hInstance,this);
     if(!hwnd_) return;
     SetWindowTextW(albumEdit_,metadata.album.empty()?folder.filename().c_str():metadata.album.c_str());
@@ -184,8 +189,8 @@ void ArtworkDialog::Show(const TrackMetadata& metadata,const std::filesystem::pa
     const auto choices=downloader_.Options(view_.artworkPart,folder_,configSnapshot_.artworkRegion,configSnapshot_.excludedArtworkRegion);
     if(choices.empty()) {
         const auto ticket=downloader_.RequestArtwork(view_.artworkPart,metadata_,folder_,configSnapshot_);
-        view_.artworkStatus=ticket?std::wstring(L"Buscando opciones para ")+ArtworkPartNames[static_cast<size_t>(view_.artworkPart)]+L"...":
-            L"Activa las descargas para buscar arte";
+        view_.artworkStatus=ticket?std::wstring(Tr(L"Buscando opciones para "))+Tr(ArtworkPartNames[static_cast<size_t>(view_.artworkPart)])+L"...":
+            Tr(L"Activa las descargas para buscar arte");
     }
     InvalidateRect(hwnd_,nullptr,FALSE);
 }
@@ -254,8 +259,8 @@ void ArtworkDialog::DrawCropEditor(HDC dc) {
     Gdiplus::FontFamily family(L"Segoe UI");
     Gdiplus::Font title(&family,16),body(&family,11);
     Gdiplus::SolidBrush textBrush(Gdiplus::Color(255,235,240,245));
-    g.DrawString(L"Recortar imagen del CD",-1,&title,Gdiplus::PointF(26,17),&textBrush);
-    g.DrawString(L"Arrastra el círculo para centrarlo. Usa la rueda del ratón para ajustar el tamaño.",
+    g.DrawString(Tr(L"Recortar imagen del CD"),-1,&title,Gdiplus::PointF(26,17),&textBrush);
+    g.DrawString(Tr(L"Arrastra el círculo para centrarlo. Usa la rueda del ratón para ajustar el tamaño."),
         -1,&body,Gdiplus::PointF(26,43),&textBrush);
     if(cropImage_) {
         const RECT rect=CropImageRect();
@@ -281,10 +286,10 @@ void ArtworkDialog::DrawCropEditor(HDC dc) {
         g.FillRectangle(&fill,x,buttonY,140,36);
         g.DrawString(label,-1,&body,Gdiplus::PointF(float(x+17),float(buttonY+8)),&textBrush);
     };
-    button(width_/2-220,L"Restablecer");
-    button(width_/2-70,L"Aplicar recorte");
-    button(width_/2+80,L"Cancelar");
-    g.DrawString(L"Las guías muestran el borde del CD y el agujero central; el recorte se aplicará al original descargado.",
+    button(width_/2-220,Tr(L"Restablecer"));
+    button(width_/2-70,Tr(L"Aplicar recorte"));
+    button(width_/2+80,Tr(L"Cancelar"));
+    g.DrawString(Tr(L"Las guías muestran el borde del CD y el agujero central; el recorte se aplicará al original descargado."),
         -1,&body,Gdiplus::PointF(26,float(height_-107)),&textBrush);
 }
 
@@ -311,8 +316,8 @@ void ArtworkDialog::Search() {
     if(view_.searchingArtwork) {
         downloader_.CancelArtworkSearch(folder_,view_.artworkPart);
         view_.searchingArtwork=hadLiveStatus_=false;
-        view_.artworkStatus=L"Búsqueda detenida";
-        SetWindowTextW(searchButton_,L"Buscar");
+        view_.artworkStatus=Tr(L"Búsqueda detenida");
+        SetWindowTextW(searchButton_,Tr(L"Buscar"));
     } else {
         wchar_t album[513]{},artist[513]{};
         GetWindowTextW(albumEdit_,album,513);
@@ -320,12 +325,12 @@ void ArtworkDialog::Search() {
         ArtworkSearchTerms terms{Trim(album),Trim(artist)};
         if(terms.album.empty() || terms.artist.empty()) {
             SetFocus(terms.album.empty()?albumEdit_:artistEdit_);
-            view_.artworkStatus=L"Escribe el álbum y el artista.";
+            view_.artworkStatus=Tr(L"Escribe el álbum y el artista.");
             return;
         }
         if(terms.album==Trim(metadata_.album) && terms.artist==Trim(metadata_.artist)) terms={};
         const auto ticket=downloader_.RequestMusicBrainzArtwork(view_.artworkPart,metadata_,folder_,configSnapshot_,std::move(terms));
-        view_.artworkStatus=ticket?L"Buscando arte…":L"Activa las descargas en Ajustes.";
+        view_.artworkStatus=ticket?Tr(L"Buscando arte…"):Tr(L"Activa las descargas en Ajustes.");
         view_.bookletPage=0;
         view_.galleryRequestedPage=-1;
     }
@@ -334,7 +339,7 @@ void ArtworkDialog::Search() {
 
 void ArtworkDialog::UpdateTitle() {
     if(!hwnd_) return;
-    std::wstring title=L"Arte del álbum";
+    std::wstring title=Tr(L"Arte del álbum");
     if(!metadata_.album.empty()) title+=L" — "+metadata_.album;
     const int length=GetWindowTextLengthW(hwnd_);
     std::wstring current(static_cast<size_t>(std::max(0,length))+1,L'\0');
@@ -382,7 +387,7 @@ void ArtworkDialog::RefreshView(bool requestPage) {
     const auto status=downloader_.Status(folder_);
     if(view_.searchingArtwork!=!status.empty()) {
         view_.searchingArtwork=!status.empty();
-        SetWindowTextW(searchButton_,view_.searchingArtwork?L"Detener":L"Buscar");
+        SetWindowTextW(searchButton_,view_.searchingArtwork?Tr(L"Detener"):Tr(L"Buscar"));
     }
     if(!status.empty()) {
         hadLiveStatus_=true;
@@ -392,7 +397,7 @@ void ArtworkDialog::RefreshView(bool requestPage) {
         waitingForSave_=false;
         hadLiveStatus_=false;
         view_.artworkStatus=downloader_.Result(folder_);
-        if(onArtworkChanged_) onArtworkChanged_(L"");
+        if(onArtworkChanged_) onArtworkChanged_(L"", view_.artworkPart);
     } else if(hadLiveStatus_) {
         hadLiveStatus_=false;
         view_.artworkStatus=downloader_.Result(folder_);
@@ -413,9 +418,9 @@ void ArtworkDialog::SwitchPart(ArtworkPart part) {
     const auto choices=downloader_.Options(part,folder_,configSnapshot_.artworkRegion,configSnapshot_.excludedArtworkRegion);
     if(choices.empty()) {
         const auto ticket=downloader_.RequestArtwork(part,metadata_,folder_,configSnapshot_);
-        view_.artworkStatus=ticket?std::wstring(L"Buscando opciones para ")+ArtworkPartNames[static_cast<size_t>(part)]+L"...":
-            L"Activa las descargas para buscar arte";
-    } else view_.artworkStatus=std::wstring(L"Opciones para ")+ArtworkPartNames[static_cast<size_t>(part)];
+        view_.artworkStatus=ticket?std::wstring(Tr(L"Buscando opciones para "))+Tr(ArtworkPartNames[static_cast<size_t>(part)])+L"...":
+            Tr(L"Activa las descargas para buscar arte");
+    } else view_.artworkStatus=std::wstring(Tr(L"Opciones para "))+Tr(ArtworkPartNames[static_cast<size_t>(part)]);
     InvalidateRect(hwnd_,nullptr,FALSE);
 }
 
@@ -426,12 +431,12 @@ void ArtworkDialog::SaveChanges() {
     for(size_t i=0;i<5;++i) {
         if(view_.stagedArtworkUrls[i].empty()) continue;
         if(std::filesystem::path(view_.stagedArtworkUrls[i]).is_absolute()) continue;
-        if(!configSnapshot_.onlineEnabled) { view_.artworkStatus=L"Activa las descargas para guardar imágenes en línea."; return; }
+        if(!configSnapshot_.onlineEnabled) { view_.artworkStatus=Tr(L"Activa las descargas para guardar imágenes en línea."); return; }
         const auto options=downloader_.Options(static_cast<ArtworkPart>(i),folder_,configSnapshot_.artworkRegion,configSnapshot_.excludedArtworkRegion);
         const auto& selected=view_.stagedArtworkUrls[i];
         if(std::none_of(options.begin(),options.end(),[&](const auto& option){
             return option.url==selected && std::filesystem::is_regular_file(option.thumbnail);
-        })) { view_.artworkStatus=L"Una selección ya no está disponible; vuelve a elegirla"; return; }
+        })) { view_.artworkStatus=Tr(L"Una selección ya no está disponible; vuelve a elegirla"); return; }
     }
     // Guardar means the user is done browsing. Stop the current search/thumbnail
     // work before applying the chosen files so the main visualization does not
@@ -444,16 +449,16 @@ void ArtworkDialog::SaveChanges() {
             if(!view_.stagedArtworkDeletions[i]) continue;
             const auto part=static_cast<ArtworkPart>(i);
             if(const auto& file=ArtworkForPart(local,part); recycle_[i] && file && !RecycleAlbumArtwork(*file,folder_,part==ArtworkPart::Front)) {
-                view_.artworkStatus=L"No se pudo enviar una imagen a la Papelera"; return;
+                view_.artworkStatus=Tr(L"No se pudo enviar una imagen a la Papelera"); return;
             }
-            if(!downloader_.SetManualDeletion(folder_,part,true)) { view_.artworkStatus=L"No se pudo guardar la eliminación"; return; }
+            if(!downloader_.SetManualDeletion(folder_,part,true)) { view_.artworkStatus=Tr(L"No se pudo guardar la eliminación"); return; }
             logger_.Line(std::wstring(L"Artwork deleted from separate window: ")+ArtworkPartNames[i]);
         }
-        if(onArtworkChanged_) onArtworkChanged_(L"");
+        if(onArtworkChanged_) onArtworkChanged_(L"", view_.artworkPart);
     }
     if(anySelection) {
         saveTicket_=downloader_.SelectArtworkBatch(metadata_,folder_,configSnapshot_,view_.stagedArtworkUrls,discCrop_);
-        if(!saveTicket_) { view_.artworkStatus=L"No se pudo iniciar la descarga del arte elegido"; return; }
+        if(!saveTicket_) { view_.artworkStatus=Tr(L"No se pudo iniciar la descarga del arte elegido"); return; }
         waitingForSave_=true;
         logger_.Line(L"Artwork save started from separate window; closing selector");
     } else if(anyDeletion) {
@@ -473,7 +478,7 @@ void ArtworkDialog::HandleClick(int x,int y) {
             } else if(x>=width/2-70 && x<width/2+70) {
                 discCrop_=cropDraft_; discCrop_.enabled=true;
                 cropMode_=false; cropImage_.reset();
-                view_.artworkStatus=L"Recorte de CD pendiente: pulsa Guardar para aplicarlo";
+                view_.artworkStatus=Tr(L"Recorte de CD pendiente: pulsa Guardar para aplicarlo");
             } else if(x>=width/2+80 && x<width/2+220) {
                 cropMode_=false; cropImage_.reset();
             }
@@ -497,7 +502,7 @@ void ArtworkDialog::HandleClick(int x,int y) {
             view_.stagedArtworkThumbnails[part]=choices[index].thumbnail;
             view_.stagedArtworkDeletions[part]=false;
             recycle_[part]=false;
-            view_.artworkStatus=L"Selección pendiente: pulsa Guardar para aplicar los cambios";
+            view_.artworkStatus=Tr(L"Selección pendiente: pulsa Guardar para aplicar los cambios");
             InvalidateRect(hwnd_,nullptr,FALSE);
         }
         return;
@@ -509,14 +514,17 @@ void ArtworkDialog::HandleClick(int x,int y) {
             OPENFILENAMEW picker{};
             picker.lStructSize=sizeof(picker);
             picker.hwndOwner=hwnd_;
-            picker.lpstrFilter=L"Imágenes\0*.jpg;*.jpeg;*.png;*.bmp\0\0";
+            std::wstring filter=Tr(L"Imágenes");
+            constexpr wchar_t extensions[]=L"\0*.jpg;*.jpeg;*.png;*.bmp\0";
+            filter.append(extensions,std::size(extensions)-1);
+            picker.lpstrFilter=filter.c_str();
             picker.lpstrFile=path;
             picker.nMaxFile=std::size(path);
             picker.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
             if(!GetOpenFileNameW(&picker)) break;
             Gdiplus::Bitmap image(path);
             if(image.GetLastStatus()!=Gdiplus::Ok || !image.GetWidth() || !image.GetHeight()) {
-                view_.artworkStatus=L"No se pudo abrir la imagen.";
+                view_.artworkStatus=Tr(L"No se pudo abrir la imagen.");
                 break;
             }
             const auto part=static_cast<size_t>(view_.artworkPart);
@@ -525,19 +533,19 @@ void ArtworkDialog::HandleClick(int x,int y) {
             view_.stagedArtworkDeletions[part]=false;
             recycle_[part]=false;
             if(view_.artworkPart==ArtworkPart::Disc) discCrop_={};
-            view_.artworkStatus=L"Imagen elegida. Pulsa Guardar cambios para aplicarla.";
+            view_.artworkStatus=Tr(L"Imagen elegida. Pulsa Guardar cambios para aplicarla.");
             break;
         }
         case ViewAction::RemoveArtworkPart: {
             const auto part=static_cast<size_t>(view_.artworkPart);
             HMENU menu=CreatePopupMenu();
             if(!menu) break;
-            AppendMenuW(menu,MF_STRING,1,L"Quitar de la escena");
-            AppendMenuW(menu,MF_STRING,2,L"Volver a usar esta imagen");
-            AppendMenuW(menu,MF_STRING,3,L"Quitar las cinco imágenes de la escena");
-            AppendMenuW(menu,MF_STRING,5,L"Abrir carpeta del álbum");
+            AppendMenuW(menu,MF_STRING,1,Tr(L"Quitar de la escena"));
+            AppendMenuW(menu,MF_STRING,2,Tr(L"Volver a usar esta imagen"));
+            AppendMenuW(menu,MF_STRING,3,Tr(L"Quitar las cinco imágenes de la escena"));
+            AppendMenuW(menu,MF_STRING,5,Tr(L"Abrir carpeta del álbum"));
             AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
-            AppendMenuW(menu,view_.currentArtwork.parent_path()==folder_?MF_STRING:MF_GRAYED,4,L"Enviar copia local a la papelera…");
+            AppendMenuW(menu,view_.currentArtwork.parent_path()==folder_?MF_STRING:MF_GRAYED,4,Tr(L"Enviar copia local a la papelera…"));
             POINT at{action.x,action.y};
             ClientToScreen(hwnd_,&at);
             const auto choice=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY|TPM_BOTTOMALIGN,at.x,at.y,0,hwnd_,nullptr);
@@ -551,27 +559,27 @@ void ArtworkDialog::HandleClick(int x,int y) {
                 downloader_.SetManualDeletion(folder_,view_.artworkPart,false);
                 view_.stagedArtworkDeletions[part]=false;
                 recycle_[part]=false;
-                if(onArtworkChanged_) onArtworkChanged_(L"");
+                if(onArtworkChanged_) onArtworkChanged_(L"", view_.artworkPart);
                 RefreshView();
                 break;
             }
-            if(choice==4 && MessageBoxW(hwnd_,L"Al guardar, la copia de la carpeta del visualizador irá a la papelera.",
-                L"Enviar a la papelera",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES) break;
+            if(choice==4 && MessageBoxW(hwnd_,Tr(L"Al guardar, la copia de la carpeta del visualizador irá a la papelera."),
+                Tr(L"Enviar a la papelera"),MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES) break;
             for(size_t i=0;i<5;++i) if(choice==3 || i==part) {
                 recycle_[i]=choice==4;
                 view_.stagedArtworkDeletions[i]=true;
                 view_.stagedArtworkUrls[i].clear();
                 view_.stagedArtworkThumbnails[i].clear();
             }
-            view_.artworkStatus=choice==4?L"Enviar a la papelera al guardar":L"Quitar de la escena al guardar";
+            view_.artworkStatus=choice==4?Tr(L"Enviar a la papelera al guardar"):Tr(L"Quitar de la escena al guardar");
             break;
         }
         case ViewAction::PinMusicBrainz: {
             HMENU menu=CreatePopupMenu();
             if(!menu) break;
-            AppendMenuW(menu,MF_STRING,3,L"Abrir en MusicBrainz");
-            AppendMenuW(menu,MF_STRING,1,L"Pegar enlace de MusicBrainz");
-            AppendMenuW(menu,MF_STRING,2,L"Volver a identificación automática");
+            AppendMenuW(menu,MF_STRING,3,Tr(L"Abrir en MusicBrainz"));
+            AppendMenuW(menu,MF_STRING,1,Tr(L"Pegar enlace de MusicBrainz"));
+            AppendMenuW(menu,MF_STRING,2,Tr(L"Volver a identificación automática"));
             POINT at{action.x,action.y};
             ClientToScreen(hwnd_,&at);
             const UINT choice=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY|TPM_BOTTOMALIGN,at.x,at.y,0,hwnd_,nullptr);
@@ -597,21 +605,21 @@ void ArtworkDialog::HandleClick(int x,int y) {
                 CloseClipboard();
             }
             if((choice==1 && Trim(url).empty()) || !downloader_.SetMusicBrainzOverride(folder_,std::move(url))) {
-                view_.artworkStatus=L"Copia un enlace de una edición o álbum de MusicBrainz";
+                view_.artworkStatus=Tr(L"Copia un enlace de una edición o álbum de MusicBrainz");
                 break;
             }
             downloader_.RequestArtwork(view_.artworkPart,metadata_,folder_,configSnapshot_);
             view_.galleryRequestedPage=-1;
-            view_.artworkStatus=choice==1?L"Coincidencia fijada; buscando arte":L"Identificación automática restaurada";
+            view_.artworkStatus=choice==1?Tr(L"Coincidencia fijada; buscando arte"):Tr(L"Identificación automática restaurada");
             break; }
         case ViewAction::CorrectBackColor: {
             const auto local=downloader_.ResolveLocal(folder_,configSnapshot_);
             if(view_.artworkPart==ArtworkPart::Disc) {
                 const auto& thumbnail=view_.stagedArtworkThumbnails[static_cast<size_t>(ArtworkPart::Disc)];
-                if(thumbnail.empty()) { view_.artworkStatus=L"Elige primero una imagen de CD"; break; }
+                if(thumbnail.empty()) { view_.artworkStatus=Tr(L"Elige primero una imagen de CD"); break; }
                 auto preview=std::make_unique<Gdiplus::Bitmap>(thumbnail.c_str());
                 if(preview->GetLastStatus()!=Gdiplus::Ok || !preview->GetWidth() || !preview->GetHeight()) {
-                    view_.artworkStatus=L"No se pudo abrir la vista previa del CD"; break;
+                    view_.artworkStatus=Tr(L"No se pudo abrir la vista previa del CD"); break;
                 }
                 cropImage_=std::move(preview);
                 cropDraft_=discCrop_.enabled?discCrop_:DiscCrop{};
@@ -619,46 +627,46 @@ void ArtworkDialog::HandleClick(int x,int y) {
                 break;
             }
             if(view_.artworkPart==ArtworkPart::Tray) {
-                if(local.tray) { view_.artworkStatus=L"La bandeja ya tiene imagen"; break; }
+                if(local.tray) { view_.artworkStatus=Tr(L"La bandeja ya tiene imagen"); break; }
                 COLORREF selected{};
                 if(!ChooseTrayColor(hwnd_,folder_,selected)) break;
                 if(!SaveManualTrayFallbackColor(folder_,selected)) {
-                    view_.artworkStatus=L"No se pudo guardar el color del tray";
+                    view_.artworkStatus=Tr(L"No se pudo guardar el color del tray");
                     break;
                 }
-                view_.artworkStatus=L"Color de bandeja actualizado";
+                view_.artworkStatus=Tr(L"Color de bandeja actualizado");
                 logger_.Line(L"Tray fallback colour changed from artwork window: "+folder_.wstring());
-                if(onArtworkChanged_) onArtworkChanged_(view_.artworkStatus);
+                if(onArtworkChanged_) onArtworkChanged_(view_.artworkStatus, view_.artworkPart);
                 break;
             }
             if(view_.artworkPart!=ArtworkPart::Back) break;
-            if(!local.back) { view_.artworkStatus=L"No hay contraportada"; break; }
+            if(!local.back) { view_.artworkStatus=Tr(L"No hay contraportada"); break; }
             BackColorCorrection saved{};
             if(LoadSavedBackColorCorrection(*local.back,saved)) {
                 if(!DisableAutomaticBackColorCorrection(*local.back)) {
-                    view_.artworkStatus=L"No se pudo desactivar la corrección de color";
+                    view_.artworkStatus=Tr(L"No se pudo desactivar la corrección de color");
                     break;
                 }
                 view_.backColorCorrected=false;
-                view_.artworkStatus=L"Corrección de la contraportada desactivada";
+                view_.artworkStatus=Tr(L"Corrección de la contraportada desactivada");
                 logger_.Line(L"Back color correction disabled from artwork window: "+local.back->wstring());
             } else {
                 if(!ClearAutomaticBackColorCorrectionDisabled(*local.back)) {
-                    view_.artworkStatus=L"No se pudo activar la corrección de color";
+                    view_.artworkStatus=Tr(L"No se pudo activar la corrección de color");
                     break;
                 }
                 const auto color=EnsureAutomaticBackColorCorrection(*local.back);
                 if(!color.success) {
                     view_.backColorCorrected=false;
-                    view_.artworkStatus=L"No se aplicó la corrección: "+color.message;
+                    view_.artworkStatus=std::wstring(Tr(L"No se aplicó la corrección: "))+color.message;
                     logger_.Line(L"Back color correction enable failed from artwork window: "+color.message);
                     break;
                 }
                 view_.backColorCorrected=true;
-                view_.artworkStatus=L"Corrección de la contraportada aplicada";
+                view_.artworkStatus=Tr(L"Corrección de la contraportada aplicada");
                 logger_.Line(L"Back color correction enabled from artwork window: "+local.back->wstring());
             }
-            if(onArtworkChanged_) onArtworkChanged_(view_.artworkStatus);
+            if(onArtworkChanged_) onArtworkChanged_(view_.artworkStatus, view_.artworkPart);
             break; }
         default:break;
         }
@@ -701,7 +709,7 @@ LRESULT ArtworkDialog::HandleMessage(HWND hwnd,UINT message,WPARAM wParam,LPARAM
         albumEdit_=control(L"EDIT",0);
         artistEdit_=control(L"EDIT",0);
         searchButton_=control(L"BUTTON",kSearchButton);
-        SetWindowTextW(searchButton_,L"Buscar");
+        SetWindowTextW(searchButton_,Tr(L"Buscar"));
         LayoutSearch();
         return 0;
     }

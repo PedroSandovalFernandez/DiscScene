@@ -17,6 +17,7 @@ add_executable(DiscScene WIN32
     ${ROOT}/src/BackColorCorrection.cpp
     ${ROOT}/src/TrayFallbackColor.cpp
     ${ROOT}/src/Config.cpp
+    ${ROOT}/src/UiText.cpp
     ${ROOT}/src/SettingsDialog.cpp
     ${ROOT}/src/ArtworkDialog.cpp
     ${ROOT}/src/OnlineArtworkDownloader.cpp

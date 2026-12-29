@@ -1,3 +1,4 @@
+#include "UiText.h"
 #include "BackColorCorrection.h"
 #include "BarcodeDetector.h"
 #include <cstdio>
@@ -272,11 +273,11 @@ BackColorAnalysis EnsureAutomaticBackColorCorrection(const std::filesystem::path
     if(LoadSavedBackColorCorrection(backPath,saved)) {
         result.success=true;
         result.correction=saved;
-        result.message=L"Corrección de color del back ya disponible";
+        result.message=Tr(L"Corrección de color del back ya disponible");
         return result;
     }
     if(IsAutomaticBackColorCorrectionDisabled(backPath)) {
-        result.message=L"Corrección automática del back revertida por el usuario";
+        result.message=Tr(L"Corrección automática del back revertida por el usuario");
         return result;
     }
     // Automatic mode only corrects when the same verified detector used by
@@ -284,37 +285,37 @@ BackColorAnalysis EnsureAutomaticBackColorCorrection(const std::filesystem::path
     // now has a strict pass plus a persistence-verified small-barcode pass.
     Gdiplus::Bitmap source(backPath.c_str());
     if(source.GetLastStatus()!=Gdiplus::Ok || !source.GetWidth() || !source.GetHeight()) {
-        result.message=L"No se pudo abrir el Back para comprobar el código de barras";
+        result.message=Tr(L"No se pudo abrir el Back para comprobar el código de barras");
         return result;
     }
     if(!ContainsBarcode(source)) {
-        result.message=L"No se detectó código de barras; se conserva el color original";
+        result.message=Tr(L"No se detectó código de barras; se conserva el color original");
         return result;
     }
     result=AnalyzeBackColor(backPath);
     if(result.success && !SaveBackColorCorrection(backPath,result.correction)) {
         result.success=false;
-        result.message=L"Se calculó la corrección del back, pero no se pudo guardar";
+        result.message=Tr(L"Se calculó la corrección del back, pero no se pudo guardar");
     }
     return result;
 }
 
 BackColorAnalysis AnalyzeBackColor(const std::filesystem::path& backPath) {
     BackColorAnalysis result;
-    if(backPath.empty()) { result.message=L"No hay imagen trasera"; return result; }
+    if(backPath.empty()) { result.message=Tr(L"No hay imagen trasera"); return result; }
     std::error_code ec;
-    if(!std::filesystem::is_regular_file(backPath,ec)) { result.message=L"No se encontró el archivo del back"; return result; }
+    if(!std::filesystem::is_regular_file(backPath,ec)) { result.message=Tr(L"No se encontró el archivo del back"); return result; }
 
     Gdiplus::Bitmap source(backPath.c_str());
     if(source.GetLastStatus()!=Gdiplus::Ok || source.GetWidth()==0 || source.GetHeight()==0) {
-        result.message=L"No se pudo abrir la imagen trasera";
+        result.message=Tr(L"No se pudo abrir la imagen trasera");
         return result;
     }
 
     float detectorConfidence=0.0f;
     Gdiplus::RectF barcode{};
     if(!FindCalibrationBarcode(source,barcode,detectorConfidence)) {
-        result.message=L"No encontré un código de barras suficientemente claro en el back";
+        result.message=Tr(L"No encontré un código de barras suficientemente claro en el back");
         return result;
     }
 
@@ -340,12 +341,12 @@ BackColorAnalysis AnalyzeBackColor(const std::filesystem::path& backPath) {
     const int sx1=std::clamp(int(std::ceil(x1*width)),sx0+1,width);
     const int sy1=std::clamp(int(std::ceil(y1*height)),sy0+1,height);
     const int sampleW=sx1-sx0, sampleH=sy1-sy0;
-    if(sampleW<8 || sampleH<8) { result.message=L"El código detectado es demasiado pequeño para calibrar"; return result; }
+    if(sampleW<8 || sampleH<8) { result.message=Tr(L"El código detectado es demasiado pequeño para calibrar"); return result; }
 
     Gdiplus::Rect lockRect(sx0,sy0,sampleW,sampleH);
     Gdiplus::BitmapData data{};
     if(source.LockBits(&lockRect,Gdiplus::ImageLockModeRead,PixelFormat32bppARGB,&data)!=Gdiplus::Ok) {
-        result.message=L"No se pudo leer la zona del código de barras";
+        result.message=Tr(L"No se pudo leer la zona del código de barras");
         return result;
     }
 
@@ -367,7 +368,7 @@ BackColorAnalysis AnalyzeBackColor(const std::filesystem::path& backPath) {
         }
     }
     source.UnlockBits(&data);
-    if(samples.size()<120) { result.message=L"No hay suficientes píxeles útiles en el código de barras"; return result; }
+    if(samples.size()<120) { result.message=Tr(L"No hay suficientes píxeles útiles en el código de barras"); return result; }
 
     std::vector<uint8_t> lumas; lumas.reserve(samples.size());
     for(const auto& s:samples) lumas.push_back(s.luma);
@@ -379,7 +380,7 @@ BackColorAnalysis AnalyzeBackColor(const std::filesystem::path& backPath) {
     const uint8_t darkLimit=percentile(0.10);
     const uint8_t lightLimit=percentile(0.90);
     if(int(lightLimit)-int(darkLimit)<70) {
-        result.message=L"El código de barras no tiene suficiente contraste para una corrección segura";
+        result.message=Tr(L"El código de barras no tiene suficiente contraste para una corrección segura");
         return result;
     }
 
@@ -398,7 +399,7 @@ BackColorAnalysis AnalyzeBackColor(const std::filesystem::path& backPath) {
         }
     }
     if(darkChannels[0].size()<20 || lightChannels[0].size()<20) {
-        result.message=L"No pude separar de forma fiable barras negras y fondo blanco neutros";
+        result.message=Tr(L"No pude separar de forma fiable barras negras y fondo blanco neutros");
         return result;
     }
 
@@ -406,7 +407,7 @@ BackColorAnalysis AnalyzeBackColor(const std::filesystem::path& backPath) {
         result.correction.black[c]=float(Median(darkChannels[c]));
         result.correction.white[c]=float(Median(lightChannels[c]));
         if(result.correction.white[c]-result.correction.black[c]<45.0f) {
-            result.message=L"La referencia blanco/negro del código no es consistente entre canales";
+            result.message=Tr(L"La referencia blanco/negro del código no es consistente entre canales");
             return result;
         }
     }
@@ -416,11 +417,11 @@ BackColorAnalysis AnalyzeBackColor(const std::filesystem::path& backPath) {
     const float whiteMin=*std::min_element(result.correction.white.begin(),result.correction.white.end());
     const float whiteMax=*std::max_element(result.correction.white.begin(),result.correction.white.end());
     if(blackMax-blackMin>28.0f) {
-        result.message=L"La referencia negra del código no es lo bastante neutra para una corrección segura";
+        result.message=Tr(L"La referencia negra del código no es lo bastante neutra para una corrección segura");
         return result;
     }
     if(whiteMax-whiteMin>22.0f) {
-        result.message=L"La referencia blanca del código no es lo bastante neutra para una corrección segura";
+        result.message=Tr(L"La referencia blanca del código no es lo bastante neutra para una corrección segura");
         return result;
     }
 
@@ -430,13 +431,13 @@ BackColorAnalysis AnalyzeBackColor(const std::filesystem::path& backPath) {
     const float contrastConfidence=std::clamp((contrast-70.0f)/130.0f,0.0f,1.0f);
     result.correction.confidence=0.60f*detectorConfidence+0.40f*contrastConfidence;
     if(result.correction.confidence<0.45f) {
-        result.message=L"Detecté un posible código, pero la confianza es demasiado baja para corregirlo";
+        result.message=Tr(L"Detecté un posible código, pero la confianza es demasiado baja para corregirlo");
         return result;
     }
 
     result.success=true;
     const int percent=int(std::lround(result.correction.confidence*100.0f));
-    result.message=L"Corrección calculada desde el código de barras (confianza "+std::to_wstring(percent)+L"%)";
+    result.message=std::wstring(Tr(L"Corrección calculada desde el código de barras (confianza "))+std::to_wstring(percent)+L"%)";
     return result;
 }
 

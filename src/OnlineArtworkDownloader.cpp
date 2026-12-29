@@ -576,7 +576,7 @@ void OnlineArtworkDownloader::CancelArtworkSearch(const std::filesystem::path& f
             pending_.reset();
         }
         if(statusFolder_==folder) statusText_.clear();
-        results_[folder]=L"Búsqueda de arte cancelada";
+        results_[folder]=Tr(L"Búsqueda de arte cancelada");
     }
     revision_.fetch_add(1);
     cv_.notify_one();
@@ -600,8 +600,8 @@ void OnlineArtworkDownloader::CancelArtworkSearch(const std::filesystem::path& f
         }
         if(cancelled) {
             if(statusFolder_==folder) statusText_.clear();
-            results_[folder]=std::wstring(L"Búsqueda de ")+
-                ArtworkPartNames[PartIndex(part)]+L" cancelada";
+            results_[folder]=std::wstring(Tr(L"Búsqueda de "))+
+                Tr(ArtworkPartNames[PartIndex(part)])+Tr(L" cancelada");
         }
     }
     if(interruptActive) interrupt_.store(true);
@@ -705,12 +705,12 @@ void OnlineArtworkDownloader::FillGalleryPage(const Request& request,const HttpC
     const auto choices=Options(request.galleryPart,request.folder,request.config.artworkRegion,request.config.excludedArtworkRegion);
     const auto cache=request.folder/L".miau-artwork";
     const auto ini=cache/GalleryFile(request.galleryPart);
-    SetStatus(request.folder,L"Cargando miniaturas desde MusicBrainz / Cover Art Archive...");
+    SetStatus(request.folder,Tr(L"Cargando miniaturas desde MusicBrainz / Cover Art Archive..."));
     for(size_t i=request.previewPage*6;i<std::min(choices.size(),request.previewPage*6+6) && !stop_;++i) {
         if(std::filesystem::exists(choices[i].thumbnail)) continue;
-        SetStatus(request.folder,L"Cargando miniatura "+std::to_wstring(i+1)+
-            L"/"+std::to_wstring(choices.size())+L" de "+
-            ArtworkPartNames[PartIndex(request.galleryPart)]);
+        SetStatus(request.folder,std::wstring(Tr(L"Cargando miniatura "))+std::to_wstring(i+1)+
+            L"/"+std::to_wstring(choices.size())+Tr(L" de ")+
+            Tr(ArtworkPartNames[PartIndex(request.galleryPart)]));
         const auto stem=choices[i].thumbnail.stem().wstring();
         const auto prefix=std::wstring(GalleryPrefix(request.galleryPart));
         const auto storedIndex=stem.starts_with(prefix)?stem.substr(prefix.size()):std::to_wstring(i);
@@ -733,13 +733,13 @@ void OnlineArtworkDownloader::FillGalleryPage(const Request& request,const HttpC
             if(!valid) WritePrivateProfileStringW(L"Gallery",invalidKey.c_str(),L"1",ini.c_str());
         }
     }
-    SetResult(request.folder,L"Miniaturas de arte listas");
+    SetResult(request.folder,Tr(L"Miniaturas de arte listas"));
 }
 
 std::wstring OnlineArtworkDownloader::Result(const std::filesystem::path& folder) const {
     std::scoped_lock lock(mutex_);
     const auto it=results_.find(folder);
-    return it==results_.end()?L"Búsqueda de arte terminada":it->second;
+    return it==results_.end()?Tr(L"Búsqueda de arte terminada"):it->second;
 }
 void OnlineArtworkDownloader::SetResult(const std::filesystem::path& folder,const std::wstring& text) {
     std::scoped_lock lock(mutex_); results_[folder]=text;
@@ -896,8 +896,8 @@ void OnlineArtworkDownloader::Worker() {
             std::scoped_lock lock(mutex_);
             statusStarted_=std::chrono::steady_clock::now();
         }
-        SetResult(request.folder,L"Búsqueda de arte terminada");
-        SetStatus(request.folder,request.musicBrainzPage?L"Buscando álbum en MusicBrainz...":L"Buscando arte del álbum...");
+        SetResult(request.folder,Tr(L"Búsqueda de arte terminada"));
+        SetStatus(request.folder,request.musicBrainzPage?Tr(L"Buscando álbum en MusicBrainz..."):Tr(L"Buscando arte del álbum..."));
         try { Process(request); }
         catch (...) { logger_.Line(L"Online artwork: excepción no controlada evitada."); }
         {
@@ -1021,7 +1021,7 @@ std::vector<OnlineArtworkDownloader::MbRelease> OnlineArtworkDownloader::FindMus
     const auto cacheKey=request.deepSearch?albumCacheKey+L"|deep":quickKey;
     const auto pinned=customSearch?std::wstring{}:PinnedMusicBrainzPage(request.folder);
     if(const auto found=releaseCache_.find(cacheKey);pinned.empty() && found!=releaseCache_.end()) {
-        SetStatus(request.folder,L"MusicBrainz: usando ediciones ya consultadas");
+        SetStatus(request.folder,Tr(L"MusicBrainz: usando ediciones ya consultadas"));
         logger_.Line(L"MusicBrainz: usando releases guardados para este álbum.");
         return found->second;
     }
@@ -1131,12 +1131,12 @@ std::vector<OnlineArtworkDownloader::MbRelease> OnlineArtworkDownloader::FindMus
     }
     };
     if(!reuseQuick) {
-        SetStatus(request.folder,L"MusicBrainz: buscando coincidencia exacta de artista y álbum");
+        SetStatus(request.folder,Tr(L"MusicBrainz: buscando coincidencia exacta de artista y álbum"));
         const auto strict=fetch(L"release:"+quote(searchAlbum)+L" AND "+albumCreditQuery+regionFilter);
         if(strict) collect(strict->Get("releases"));
     }
     if(!reuseQuick && namedEdition && !stop_ && !interrupt_.load()) {
-        SetStatus(request.folder,L"MusicBrainz: buscando también el álbum base");
+        SetStatus(request.folder,Tr(L"MusicBrainz: buscando también el álbum base"));
         logger_.Line(L"MusicBrainz: buscando álbum base "+baseAlbum);
         const auto original=fetch(L"release:"+quote(baseAlbum)+L" AND "+albumCreditQuery+regionFilter);
         if(original) collect(original->Get("releases"));
@@ -1154,7 +1154,7 @@ std::vector<OnlineArtworkDownloader::MbRelease> OnlineArtworkDownloader::FindMus
         if(normalized) collect(normalized->Get("releases"));
     }
     if(ranked.empty() && !stop_ && !interrupt_.load()) {
-        SetStatus(request.folder,L"MusicBrainz: ampliando por título y comprobando el artista");
+        SetStatus(request.folder,Tr(L"MusicBrainz: ampliando por título y comprobando el artista"));
         logger_.Line(L"MusicBrainz: probando título sin filtro de artista; se verificará el crédito.");
         const auto broad=fetch(L"release:\""+normalizedBase+L"\""+regionFilter);
         if(broad) collect(broad->Get("releases"));
@@ -1162,7 +1162,7 @@ std::vector<OnlineArtworkDownloader::MbRelease> OnlineArtworkDownloader::FindMus
     std::wstring fallbackGroupId,fallbackArtistId,fallbackAlbumDate;
     if(!reuseQuick && !stop_ && (request.deepSearch || std::none_of(ranked.begin(),ranked.end(),
         [](const auto& item){return item.second.hasCoverArt;}))) {
-        SetStatus(request.folder,L"MusicBrainz: identificando el grupo principal del álbum");
+        SetStatus(request.folder,Tr(L"MusicBrainz: identificando el grupo principal del álbum"));
         logger_.Line(L"MusicBrainz: comprobando el grupo principal del álbum.");
         const auto query=L"releasegroup:\""+normalizedBase+L"\" AND "+albumCreditQuery;
         const auto groups=fetchUrl(L"https://musicbrainz.org/ws/2/release-group/?query="+
@@ -1203,7 +1203,7 @@ std::vector<OnlineArtworkDownloader::MbRelease> OnlineArtworkDownloader::FindMus
     });
     if(!customSearch && ((ranked.empty() && fallbackGroupId.empty()) || ambiguous) && !songKey.empty() && !baseKey.empty() &&
        !stop_ && !interrupt_.load()) {
-        SetStatus(request.folder,L"MusicBrainz: buscando el álbum a partir de la canción");
+        SetStatus(request.folder,Tr(L"MusicBrainz: buscando el álbum a partir de la canción"));
         const auto query=L"recording:\""+songKey+L"\" AND artistname:\""+SearchKey(artist)+L"\"";
         const auto response=fetchUrl(L"https://musicbrainz.org/ws/2/recording/?query="+
             HttpClient::UrlEncode(query)+L"&fmt=json&limit=25");
@@ -1292,7 +1292,7 @@ std::vector<OnlineArtworkDownloader::MbRelease> OnlineArtworkDownloader::FindMus
         (result.empty()?std::wstring{}:result.front().artistId);
     if((request.deepSearch || result.empty() || switchedGroup) && !groupId.empty()) {
         if(!stop_) {
-            SetStatus(request.folder,L"MusicBrainz: consultando las ediciones del grupo principal");
+            SetStatus(request.folder,Tr(L"MusicBrainz: consultando las ediciones del grupo principal"));
             const auto groupUrl=L"https://musicbrainz.org/ws/2/release/?release-group="+groupId+
                 L"&inc=media&fmt=json&limit=100";
             if(const auto group=fetchUrl(groupUrl)) {
@@ -1341,7 +1341,7 @@ std::vector<OnlineArtworkDownloader::MbRelease> OnlineArtworkDownloader::FindMus
         item.albumDate=fallbackAlbumDate;
     logger_.Line(L"MusicBrainz: " + std::to_wstring(result.size()) + L" releases candidatos.");
     SetStatus(request.folder,L"MusicBrainz: "+std::to_wstring(result.size())+
-        L" ediciones candidatas; revisando sus imágenes");
+        Tr(L" ediciones candidatas; revisando sus imágenes"));
     if(!result.empty() && (!reuseQuick || !networkFailure_.load())) {
         if(releaseCache_.size()>=48) releaseCache_.erase(releaseCache_.begin());
         releaseCache_[cacheKey]=result;
@@ -1444,7 +1444,7 @@ bool OnlineArtworkDownloader::DownloadCandidate(const std::wstring& url,
     const auto destination=replaceExisting && existing?*existing:DestinationForUrl(folder,configuredName,url);
     std::error_code ec;
     if (!replaceExisting && std::filesystem::is_regular_file(destination, ec)) return true;
-    SetStatus(folder,std::wstring(L"Descargando ")+kind+L" desde "+DisplayProvider(provider)+L"...");
+    SetStatus(folder,std::wstring(Tr(L"Descargando "))+Tr(kind)+Tr(L" desde ")+DisplayProvider(provider)+L"...");
     logger_.Line(std::wstring(L"Descargando ") + kind + L" desde " + provider + L" -> " + destination.filename().wstring());
     const auto cache=folder/L".miau-artwork";
     std::filesystem::create_directories(cache,ec);
@@ -1507,7 +1507,7 @@ bool OnlineArtworkDownloader::DownloadCandidate(const std::wstring& url,
             DeleteFileW(staged.c_str());return false;
         }
     }
-    SetStatus(folder,std::wstring(L"Guardando ")+kind+L"...");
+    SetStatus(folder,std::wstring(Tr(L"Guardando "))+Tr(kind)+L"...");
     const DWORD moveFlags=MOVEFILE_WRITE_THROUGH | (replaceExisting?MOVEFILE_REPLACE_EXISTING:0);
     bool published=false;
     for(int attempt=0;attempt<5 && !stop_;++attempt) {
@@ -1524,7 +1524,7 @@ bool OnlineArtworkDownloader::DownloadCandidate(const std::wstring& url,
         logger_.Line(color.success?L"[Back color] "+color.message:
             L"[Back color] Sin corrección: "+color.message);
     }
-    SetResult(folder,std::wstring(L"Guardado ")+kind+L" desde "+DisplayProvider(provider));
+    SetResult(folder,std::wstring(Tr(L"Guardado "))+Tr(kind)+Tr(L" desde ")+DisplayProvider(provider));
     logger_.Line(std::wstring(L"Guardado ") + kind + L": " + destination.wstring());
     revision_.fetch_add(1);
     return true;
@@ -1538,8 +1538,8 @@ void OnlineArtworkDownloader::Process(const Request& input) {
         const auto releases=FindMusicBrainzReleases(request,selectionHttp);
         if(!releases.empty()) {
             SaveMusicBrainzReference(request.folder,releases.front(),request);
-            SetResult(request.folder,L"Álbum encontrado en MusicBrainz");
-        } else SetResult(request.folder,L"No se encontró la edición; abriendo búsqueda en MusicBrainz");
+            SetResult(request.folder,Tr(L"Álbum encontrado en MusicBrainz"));
+        } else SetResult(request.folder,Tr(L"No se encontró la edición; abriendo búsqueda en MusicBrainz"));
         return;
     }
     if(request.previewOnly) {
@@ -1559,8 +1559,8 @@ void OnlineArtworkDownloader::Process(const Request& input) {
         const auto& selected=selections[partIndex];
         const wchar_t* kind=ArtworkPartNames[PartIndex(part)];
         const bool fromFile=std::filesystem::path(selected).is_absolute();
-        SetStatus(request.folder,std::wstring(fromFile?L"Importando ":L"Descargando ")+kind+L" desde "+
-            (fromFile?L"archivo local":IsCoveraliaImage(selected)?L"Coveralia":L"MusicBrainz / Cover Art Archive")+L"...");
+        SetStatus(request.folder,std::wstring(fromFile?Tr(L"Importando "):Tr(L"Descargando "))+Tr(kind)+Tr(L" desde ")+
+            (fromFile?Tr(L"archivo local"):IsCoveraliaImage(selected)?L"Coveralia":L"MusicBrainz / Cover Art Archive")+L"...");
         const auto cache=request.folder/L".miau-artwork";
         const auto staged=cache/(L"chosen-"+std::to_wstring(request.ticket)+L"-"+
             std::to_wstring(partIndex)+L".tmp");
@@ -1634,9 +1634,9 @@ void OnlineArtworkDownloader::Process(const Request& input) {
             logger_.Line(std::wstring(kind)+L" selected: "+destination.wstring());
         } else { DeleteFileW(staged.c_str()); ++failed; logger_.Line(L"Artwork publish failed error="+std::to_wstring(publishError)+L" destination="+destination.wstring()); }
         }
-        if(selectedBackColorApplied) SetResult(request.folder,L"Corrección de color al Back aplicada");
-        else SetResult(request.folder,L"Arte seleccionado guardado: "+
-            std::to_wstring(saved)+(failed?L"; fallaron "+std::to_wstring(failed):L""));
+        if(selectedBackColorApplied) SetResult(request.folder,Tr(L"Corrección de color al Back aplicada"));
+        else SetResult(request.folder,std::wstring(Tr(L"Arte seleccionado guardado: "))+
+            std::to_wstring(saved)+(failed?std::wstring(Tr(L"; fallaron "))+std::to_wstring(failed):L""));
         return;
     }
     auto local=ResolveLocal(request.folder,request.config);
@@ -1761,9 +1761,9 @@ void OnlineArtworkDownloader::Process(const Request& input) {
             if(stop_ || interrupt_.load() || readyGallery.size()>=ArtworkSearchConfig::maxGalleryCandidates) break;
             if(!previewedUrls.insert(candidate.url).second) continue;
             const auto index=nextGalleryIndex;
-            SetStatus(request.folder,L"Preparando miniatura "+std::to_wstring(readyGallery.size()+1)+
-                L" de "+ArtworkPartNames[PartIndex(request.galleryPart)]+
-                L" ("+std::to_wstring(candidates.size())+L" candidatas)");
+            SetStatus(request.folder,std::wstring(Tr(L"Preparando miniatura "))+std::to_wstring(readyGallery.size()+1)+
+                std::wstring(Tr(L" de "))+Tr(ArtworkPartNames[PartIndex(request.galleryPart)])+
+                L" ("+std::to_wstring(candidates.size())+Tr(L" candidatas)"));
             const auto thumb=galleryCache/(std::wstring(GalleryPrefix(request.galleryPart))+
                 std::to_wstring(index)+L".jpg");
             const auto preview=candidate.preview.empty()?candidate.url:candidate.preview;
@@ -1866,10 +1866,10 @@ void OnlineArtworkDownloader::Process(const Request& input) {
         size_t checkedEditions=0;
         for(size_t i=0;i<limit && !stop_ && !interrupt_.load();++i) {
             if(!releases[i].hasCoverArt) continue;
-            SetStatus(request.folder,L"Cover Art Archive: edición "+
+            SetStatus(request.folder,std::wstring(Tr(L"Cover Art Archive: edición "))+
                 std::to_wstring(++checkedEditions)+L"/"+std::to_wstring(artEditions)+
-                L"; buscando "+(request.galleryOnly?
-                    std::wstring(ArtworkPartNames[PartIndex(request.galleryPart)]):L"arte faltante"));
+                std::wstring(Tr(L"; buscando "))+(request.galleryOnly?
+                    std::wstring(Tr(ArtworkPartNames[PartIndex(request.galleryPart)])):Tr(L"arte faltante")));
             auto candidate=metadata[i].get();
             --activeMetadata;
             prefetchMetadata();
@@ -1963,7 +1963,7 @@ void OnlineArtworkDownloader::Process(const Request& input) {
                     backReference=Fingerprint(candidate.backPreview,false,request,http);
                 size_t comparedTrays=0;
                 for(const auto& item:candidate.trayCandidates) {
-                    SetStatus(request.folder,L"Comparando TRAY con la trasera: "+
+                    SetStatus(request.folder,std::wstring(Tr(L"Comparando TRAY con la trasera: "))+
                         std::to_wstring(++comparedTrays)+L"/"+
                         std::to_wstring(candidate.trayCandidates.size()));
                     const auto [w,h]=ProbeSize(item.preview,request,http);
@@ -2004,7 +2004,7 @@ void OnlineArtworkDownloader::Process(const Request& input) {
                 }
                 size_t comparedBooklets=0;
                 for(const auto& choice:choices) {
-                    SetStatus(request.folder,L"Comprobando BOOKLET y portada: "+
+                    SetStatus(request.folder,std::wstring(Tr(L"Comprobando BOOKLET y portada: "))+
                         std::to_wstring(++comparedBooklets)+L"/"+
                         std::to_wstring(choices.size()));
                     const auto booklet=Fingerprint(choice.item.preview,true,request,http);
@@ -2130,7 +2130,7 @@ void OnlineArtworkDownloader::Process(const Request& input) {
     if(request.galleryOnly && readyGallery.size()>galleryStartCount) missing.fill(false);
     if(allowCoveralia && !stop_ && !interrupt_.load() &&
        std::any_of(missing.begin(),missing.end(),[](bool needed){return needed;})) {
-        SetStatus(request.folder,L"Buscando arte en Coveralia...");
+        SetStatus(request.folder,Tr(L"Buscando arte en Coveralia..."));
         auto artist=Trim(request.searchTerms.artist.empty()?request.track.artist:request.searchTerms.artist);
         auto album=Trim(request.searchTerms.album.empty()?request.track.album:request.searchTerms.album);
         if(request.searchTerms.artist.empty()) artist=Trim(artist.substr(0,artist.find(L';')));
@@ -2178,22 +2178,22 @@ void OnlineArtworkDownloader::Process(const Request& input) {
             request.config.artworkRegion,request.config.excludedArtworkRegion);
         const bool hasChoices=std::any_of(visibleOptions.begin(),visibleOptions.end(),
             [](const BookletOption& option){return std::filesystem::is_regular_file(option.thumbnail);});
-        const auto provider=!request.config.useMusicBrainz?L"Coveralia":allowCoveralia?L"MusicBrainz o Coveralia":L"MusicBrainz";
-        const auto result=!hasChoices?std::wstring(L"No se encontraron opciones válidas en ")+provider:
-            readyGallery.size()==galleryStartCount?std::wstring(L"Sin opciones nuevas en ")+provider+L"; se conservan las anteriores":
-            std::wstring(L"Opciones disponibles en la galería");
+        const auto provider=!request.config.useMusicBrainz?L"Coveralia":allowCoveralia?Tr(L"MusicBrainz o Coveralia"):L"MusicBrainz";
+        const auto result=!hasChoices?std::wstring(Tr(L"No se encontraron opciones válidas en "))+provider:
+            readyGallery.size()==galleryStartCount?std::wstring(Tr(L"Sin opciones nuevas en "))+provider+Tr(L"; se conservan las anteriores"):
+            std::wstring(Tr(L"Opciones disponibles en la galería"));
         SetResult(request.folder,result);
         revision_.fetch_add(1); return;
     }
     if(request.needBooklet && request.deepSearch) bookletChoices=saveGallery(ArtworkPart::Booklet,allBooklets);
     if(request.needTray && request.deepSearch) trayChoices=saveGallery(ArtworkPart::Tray,allTrays);
     if(request.needTray && selectedTray.empty())
-        SetResult(request.folder,L"Faltan imágenes interiores válidas; elige entre las ediciones disponibles");
+        SetResult(request.folder,Tr(L"Faltan imágenes interiores válidas; elige entre las ediciones disponibles"));
     finishDownloads();
     if(request.needFront && !frontDone && !request.deepSearch)
-        SetResult(request.folder,L"Sin portada en las primeras ediciones; se ampliará la búsqueda");
+        SetResult(request.folder,Tr(L"Sin portada en las primeras ediciones; se ampliará la búsqueda"));
     if(request.needBooklet && !bookletDone)
-        SetResult(request.folder,L"No se encontró un booklet verificable; se deja el papel en blanco");
+        SetResult(request.folder,Tr(L"No se encontró un booklet verificable; se deja el papel en blanco"));
 
     logger_.Line(L"Artwork online terminado: front=" + std::wstring(frontDone ? L"OK" : L"NO") +
                  L" back=" + std::wstring(backDone ? L"OK" : L"NO") +
@@ -2203,7 +2203,7 @@ void OnlineArtworkDownloader::Process(const Request& input) {
     std::wstring sourceSummary;
     for(size_t i=0;i<downloadedSources.size();++i) if(!downloadedSources[i].empty()) {
         if(!sourceSummary.empty()) sourceSummary+=L" · ";
-        sourceSummary+=std::wstring(ArtworkPartNames[i])+L": "+downloadedSources[i];
+        sourceSummary+=std::wstring(Tr(ArtworkPartNames[i]))+L": "+downloadedSources[i];
     }
     bool automaticBackColorApplied=false;
     if(request.needBack && backDone) {
@@ -2211,12 +2211,12 @@ void OnlineArtworkDownloader::Process(const Request& input) {
         BackColorCorrection correction{};
         automaticBackColorApplied=published.back && LoadSavedBackColorCorrection(*published.back,correction);
     }
-    if(automaticBackColorApplied) SetResult(request.folder,L"Corrección de color al Back aplicada");
-    else if(!sourceSummary.empty()) SetResult(request.folder,L"Arte descargado — "+sourceSummary);
+    if(automaticBackColorApplied) SetResult(request.folder,Tr(L"Corrección de color al Back aplicada"));
+    else if(!sourceSummary.empty()) SetResult(request.folder,std::wstring(Tr(L"Arte descargado — "))+sourceSummary);
     else if(request.automaticSearch && !mbFound && networkFailure_.load())
-        SetResult(request.folder,L"MusicBrainz no respondió; se conserva el arte disponible");
+        SetResult(request.folder,Tr(L"MusicBrainz no respondió; se conserva el arte disponible"));
     else if(request.refreshArtwork) SetResult(request.folder,
-        std::wstring(mbFound?L"Nueva búsqueda: sin arte nuevo":L"MusicBrainz no respondió"));
+        std::wstring(mbFound?Tr(L"Nueva búsqueda: sin arte nuevo"):Tr(L"MusicBrainz no respondió")));
     revision_.fetch_add(1);
 }
 

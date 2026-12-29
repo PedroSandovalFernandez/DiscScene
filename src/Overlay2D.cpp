@@ -397,17 +397,18 @@ void D3D11PrototypeRenderer::DrawControls(int width, int height, ViewAction acti
             DrawToolbarIcon(int(i), D2D1::RectF(iconLeft, iconTop, iconLeft + icon, iconTop + icon), color);
             if (label && labelFormat_) {
                 brush_->SetColor(color);
-                d2d_->DrawText(kLabels[i], UINT32(wcslen(kLabels[i])), labelFormat_.Get(),
+                const auto* caption = Tr(kLabels[i]);
+                d2d_->DrawText(caption, UINT32(wcslen(caption)), labelFormat_.Get(),
                     D2D1::RectF(float(b.x), b.y + b.h * 0.64f, float(b.x + b.w), float(b.y + b.h - 2)), brush_.Get());
             }
         }
         // One line of context above the bar: what the hovered button does, or why the turn paused.
         std::wstring hint;
         if (hovered >= 0) {
-            hint = kHints[hovered];
-            if (buttons[hovered].action == ViewAction::Inside && !canInspectInside) hint = L"Abre la caja primero para ver el interior";
+            hint = Tr(kHints[hovered]);
+            if (buttons[hovered].action == ViewAction::Inside && !canInspectInside) hint = Tr(L"Abre la caja primero para ver el interior");
         } else if (active) {
-            hint = L"Vista fija · vuelve a girar sola en unos segundos";
+            hint = Tr(L"Vista fija · vuelve a girar sola en unos segundos");
         }
         textPill(hint, (pillL + pillR) * 0.5f, pillT - 40, a, false);
     }
@@ -415,13 +416,19 @@ void D3D11PrototypeRenderer::DrawControls(int width, int height, ViewAction acti
     const bool showBadge = !artworkStatus.empty();
     if (showBadge) {
         const std::wstring_view status = artworkStatus;
-        if (status.starts_with(L"Descargando")) artworkBadgeIcon_ = Downloading;
-        else if (status.starts_with(L"Guardando") || status.starts_with(L"Guardado") ||
-                 status.starts_with(L"Arte descargado") || status.starts_with(L"Imágenes nuevas")) artworkBadgeIcon_ = Saving;
-        else if (status.starts_with(L"Buscando") || status.starts_with(L"MusicBrainz:") ||
-                 status.starts_with(L"Cover Art Archive:")) artworkBadgeIcon_ = Searching;
-        else if (status.starts_with(L"No se") || status.starts_with(L"Faltan") ||
-                 status.starts_with(L"MusicBrainz no")) artworkBadgeIcon_ = Warning;
+        if (status.starts_with(Tr(L"Descargando "))) artworkBadgeIcon_ = Downloading;
+        else if (status.starts_with(Tr(L"Guardando ")) || status.starts_with(Tr(L"Guardado ")) ||
+                 status.starts_with(Tr(L"Arte descargado — ")) || status.starts_with(Tr(L"Imágenes nuevas: ")) ||
+                 status.starts_with(Tr(L"Guardando el arte elegido..."))) artworkBadgeIcon_ = Saving;
+        else if (status.starts_with(Tr(L"Buscando opciones para ")) || status.starts_with(Tr(L"Buscando arte del álbum...")) ||
+                 status.starts_with(Tr(L"Buscando en MusicBrainz...")) || status.starts_with(Tr(L"Buscando álbum en MusicBrainz...")) ||
+                 status.starts_with(Tr(L"Buscando arte en Coveralia...")) || status.starts_with(Tr(L"Buscando solo las piezas faltantes con los filtros actuales...")) ||
+                 status.starts_with(L"MusicBrainz:") || status.starts_with(L"MusicBrainz :") ||
+                 status.starts_with(L"Cover Art Archive")) artworkBadgeIcon_ = Searching;
+        else if (status.starts_with(Tr(L"No se encontraron opciones válidas en ")) ||
+                 status.starts_with(Tr(L"No se encontró arte adicional")) ||
+                 status.starts_with(Tr(L"Faltan imágenes interiores válidas; elige entre las ediciones disponibles")) ||
+                 status.starts_with(Tr(L"MusicBrainz no respondió"))) artworkBadgeIcon_ = Warning;
         else artworkBadgeIcon_ = Notice;
     }
     artworkBadgeAlpha_ = std::clamp(artworkBadgeAlpha_ + dt * (showBadge ? 6.0f : -4.0f), 0.0f, 1.0f);

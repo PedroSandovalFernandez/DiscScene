@@ -1,5 +1,11 @@
 DiscScene · Versión portátil para Windows x64
 
+Idioma / Language / Idioma / Langue
+Ajustes → Idioma → Guardar cambios
+Settings → Language → Save changes
+Ajustes → Idioma → Salvar alterações
+Réglages → Langue → Enregistrer
+
 Extrae el ZIP en una carpeta donde puedas escribir. Abre DiscScene.exe
 y reproduce música en AIMP o en un reproductor que Windows reconozca.
 

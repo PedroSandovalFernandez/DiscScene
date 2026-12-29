@@ -105,11 +105,11 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_RBUTTONUP: {
         HMENU menu = CreatePopupMenu();
-        AppendMenuW(menu, MF_STRING | (g_topmost ? MF_CHECKED : 0), kMenuTopmost, L"Siempre encima");
-        AppendMenuW(menu, MF_STRING | (g_borderless ? MF_CHECKED : 0), kMenuBorderless, L"Sin bordes (Ctrl+arrastrar para mover)");
-        AppendMenuW(menu, MF_STRING | (g_vis && g_vis->LyricsEnabled() ? MF_CHECKED : 0), kMenuLyrics, L"Mostrar letra");
+        AppendMenuW(menu, MF_STRING | (g_topmost ? MF_CHECKED : 0), kMenuTopmost, miau::Tr(L"Siempre encima"));
+        AppendMenuW(menu, MF_STRING | (g_borderless ? MF_CHECKED : 0), kMenuBorderless, miau::Tr(L"Sin bordes (Ctrl+arrastrar para mover)"));
+        AppendMenuW(menu, MF_STRING | (g_vis && g_vis->LyricsEnabled() ? MF_CHECKED : 0), kMenuLyrics, miau::Tr(L"Mostrar letra"));
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(menu, MF_STRING, kMenuExit, L"Salir");
+        AppendMenuW(menu, MF_STRING, kMenuExit, miau::Tr(L"Salir"));
         POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
         ClientToScreen(hwnd, &pt);
         const int cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, nullptr);
@@ -156,7 +156,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         CW_USEDEFAULT, CW_USEDEFAULT, 960, 720, nullptr, nullptr, instance, nullptr);
     if (!hwnd) return 1;
 
-    g_vis = new miau::JewelVisualization(nullptr, std::make_shared<miau::ConfigStore>(ConfigPath()));
+    auto config = std::make_shared<miau::ConfigStore>(ConfigPath());
+    miau::SetLanguage(config->Snapshot().language);
+    g_vis = new miau::JewelVisualization(nullptr, config);
     RECT rc{};
     GetClientRect(hwnd, &rc);
     g_vis->Initialize(std::max<LONG>(1, rc.right), std::max<LONG>(1, rc.bottom));

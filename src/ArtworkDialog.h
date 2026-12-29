@@ -13,7 +13,7 @@ public:
     ArtworkDialog(OnlineArtworkDownloader& downloader,
                   std::shared_ptr<ConfigStore> config,
                   Logger& logger,
-                  std::function<void(const std::wstring&)> onArtworkChanged);
+                  std::function<void(const std::wstring&, ArtworkPart)> onArtworkChanged);
     ~ArtworkDialog();
 
     ArtworkDialog(const ArtworkDialog&) = delete;
@@ -46,7 +46,7 @@ private:
     OnlineArtworkDownloader& downloader_;
     std::shared_ptr<ConfigStore> config_;
     Logger& logger_;
-    std::function<void(const std::wstring&)> onArtworkChanged_;
+    std::function<void(const std::wstring&, ArtworkPart)> onArtworkChanged_;
     Renderer renderer_;
     HWND hwnd_=nullptr;
     HWND albumEdit_=nullptr,artistEdit_=nullptr,searchButton_=nullptr;

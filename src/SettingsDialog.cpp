@@ -8,7 +8,7 @@ namespace miau {
 namespace {
 
 constexpr wchar_t kClassName[] = L"DiscScene.Settings.v0224";
-constexpr int kWidth=720, kHeight=566;
+constexpr int kWidth=720, kHeight=616;
 constexpr COLORREF kBackground=RGB(18,21,26), kPanel=RGB(27,32,40);
 constexpr COLORREF kText=RGB(235,240,247), kMuted=RGB(164,178,195);
 constexpr COLORREF kDisabled=RGB(112,125,142), kAccent=RGB(79,158,234);
@@ -19,7 +19,7 @@ enum Id {
     Quality, Awake, BlockFullscreen, Background, Count, Height, Gap, Sensitivity, Smoothing, Fixed, Color,
     Plastic, Reflections, Lighting, PlasticAmount, ReflectionAmount, LightAmount, Rainbow, ResetFinish,
     Online, Region, Exclude, Library, Beside, Names, FrontName, BackName, DiscName, TrayName, BookletName,
-    Save, Cancel, MusicBrainz, Coveralia, Import, Heading, Hint, Restore
+    Save, Cancel, MusicBrainz, Coveralia, Import, Heading, Hint, Restore, LanguageChoice
 };
 struct DialogState {
     std::shared_ptr<ConfigStore> config;
@@ -109,7 +109,7 @@ void PaintControl(HWND hwnd,HDC dc,Control type) {
                 shape(highlight,active?RGB(32,49,68):kPanel,active?RGB(44,74,104):kPanel,12);
             }
             SelectObject(dc,active?state.semibold:state.regular);
-            label(kPages[i],tab,active?RGB(152,205,255):kMuted,DT_CENTER);
+            label(Tr(kPages[i]),tab,active?RGB(152,205,255):kMuted,DT_CENTER);
             if(active) {
                 RECT line{tab.left+px(22),tab.bottom-px(3),tab.right-px(22),tab.bottom};
                 shape(line,kAccent,kAccent,2);
@@ -264,8 +264,8 @@ void Preview(HWND hwnd,DialogState& state) {
     const bool hasSpectrum=cfg.backgroundVisualizerMode!=3;
     EnableWindow(GetDlgItem(hwnd,Fixed),hasSpectrum);
     EnableWindow(GetDlgItem(hwnd,Color),hasSpectrum && scene.fixedColor);
-    const wchar_t* hint=!hasSpectrum?L"Selecciona un estilo para mostrar el fondo musical.":
-        scene.fixedColor?L"El color elegido se usa en todos los álbumes.":L"Las barras toman los colores de la portada.";
+    const wchar_t* hint=!hasSpectrum?Tr(L"Selecciona un estilo para mostrar el fondo musical."):
+        scene.fixedColor?Tr(L"El color elegido se usa en todos los álbumes."):Tr(L"Las barras toman los colores de la portada.");
     if(ReadControl(GetDlgItem(hwnd,Hint))!=hint) SetDlgItemTextW(hwnd,Hint,hint);
     InvalidateRect(GetDlgItem(hwnd,Color),nullptr,FALSE);
     EnableWindow(GetDlgItem(hwnd,Panel),scene.showDisc);
@@ -357,91 +357,93 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wParam,LPARAM lParam) {
         for(const wchar_t* name:kPages) {
             TCITEMW item{};
             item.mask=TCIF_TEXT;
-            item.pszText=const_cast<wchar_t*>(name);
+            item.pszText=const_cast<wchar_t*>(Tr(name));
             TabCtrl_InsertItem(tabs,TabCtrl_GetItemCount(tabs),&item);
         }
         const auto& scene=cfg.scene;
         page=0;
-        text(L"Preajuste",32,77,170,Heading);
-        list(Preset,220,71,468,{L"Personalizado",L"Caja y CD",L"Solo disco",L"Minimalista"},0);
-        text(L"Elementos de la escena",32,122,325,Heading);
-        text(L"Información de reproducción",372,122,316,Heading);
-        check(L"Mostrar caja",Case,32,157,scene.showCase);
-        check(L"Mostrar CD",Disc,32,191,scene.showDisc);
-        check(L"Mostrar panel 2D del CD",Panel,32,225,scene.showPanel);
-        check(L"Mostrar letra",Lyrics,372,157,scene.showLyrics);
-        check(L"Mostrar canción, artista y álbum",Info,372,191,scene.showInfo);
-        check(L"Mostrar progreso",Progress,372,225,scene.showProgress);
-        check(L"Giro automático",Rotate,32,269,scene.autoRotate);
-        slider(L"Velocidad de la caja",CaseSpeed,303,0,90,int(cfg.caseDegreesPerSecond));
-        slider(L"Velocidad del CD",DiscSpeed,342,0,180,int(cfg.discDegreesPerSecond));
-        text(L"Calidad gráfica",32,395,180);
-        list(Quality,220,389,468,{L"Ligera (70 %)",L"Equilibrada (85 %)",L"Alta (100 %)"},cfg.renderQualityMode);
-        check(L"Mantener la pantalla activa",Awake,32,443,cfg.keepAwakeWhileActive);
-        check(L"Bloquear doble clic a pantalla completa",BlockFullscreen,340,443,cfg.blockVisualizationFullscreen,355);
+        text(Tr(L"Preajuste"),32,77,170,Heading);
+        list(Preset,220,71,468,{Tr(L"Personalizado"),Tr(L"Caja y CD"),Tr(L"Solo disco"),Tr(L"Minimalista")},0);
+        text(Tr(L"Elementos de la escena"),32,122,325,Heading);
+        text(Tr(L"Información de reproducción"),372,122,316,Heading);
+        check(Tr(L"Mostrar caja"),Case,32,157,scene.showCase);
+        check(Tr(L"Mostrar CD"),Disc,32,191,scene.showDisc);
+        check(Tr(L"Mostrar panel 2D del CD"),Panel,32,225,scene.showPanel);
+        check(Tr(L"Mostrar letra"),Lyrics,372,157,scene.showLyrics);
+        check(Tr(L"Mostrar canción, artista y álbum"),Info,372,191,scene.showInfo);
+        check(Tr(L"Mostrar progreso"),Progress,372,225,scene.showProgress);
+        check(Tr(L"Giro automático"),Rotate,32,269,scene.autoRotate);
+        slider(Tr(L"Velocidad de la caja"),CaseSpeed,303,0,90,int(cfg.caseDegreesPerSecond));
+        slider(Tr(L"Velocidad del CD"),DiscSpeed,342,0,180,int(cfg.discDegreesPerSecond));
+        text(Tr(L"Calidad gráfica"),32,395,180);
+        list(Quality,220,389,468,{Tr(L"Ligera (70 %)"),Tr(L"Equilibrada (85 %)"),Tr(L"Alta (100 %)")},cfg.renderQualityMode);
+        check(Tr(L"Mantener la pantalla activa"),Awake,32,443,cfg.keepAwakeWhileActive);
+        check(Tr(L"Bloquear doble clic a pantalla completa"),BlockFullscreen,340,443,cfg.blockVisualizationFullscreen,355);
         page=1;
-        text(L"Estilo",32,77,170,Heading);
-        list(Background,220,71,468,{L"Barras",L"Barras en espejo",L"Onda",L"Apagado"},cfg.backgroundVisualizerMode);
-        text(L"Forma y movimiento",32,125,410,Heading);
-        slider(L"Cantidad de barras",Count,161,8,64,scene.barCount);
-        slider(L"Altura",Height,202,10,130,scene.barHeight);
-        slider(L"Separación",Gap,243,0,90,scene.barGap);
-        slider(L"Sensibilidad",Sensitivity,284,10,200,scene.sensitivity);
-        slider(L"Suavizado",Smoothing,325,0,100,scene.smoothing);
-        text(L"Color",32,375,160,Heading);
-        check(L"Usar un color fijo",Fixed,32,412,scene.fixedColor);
-        button(L"Elegir color…",Color,465,408,223);
-        text(L"Las barras toman los colores de la portada.",32,453,650,Hint);
+        text(Tr(L"Estilo"),32,77,170,Heading);
+        list(Background,220,71,468,{Tr(L"Barras"),Tr(L"Barras en espejo"),Tr(L"Onda"),Tr(L"Apagado")},cfg.backgroundVisualizerMode);
+        text(Tr(L"Forma y movimiento"),32,125,410,Heading);
+        slider(Tr(L"Cantidad de barras"),Count,161,8,64,scene.barCount);
+        slider(Tr(L"Altura"),Height,202,10,130,scene.barHeight);
+        slider(Tr(L"Separación"),Gap,243,0,90,scene.barGap);
+        slider(Tr(L"Sensibilidad"),Sensitivity,284,10,200,scene.sensitivity);
+        slider(Tr(L"Suavizado"),Smoothing,325,0,100,scene.smoothing);
+        text(Tr(L"Color"),32,375,160,Heading);
+        check(Tr(L"Usar un color fijo"),Fixed,32,412,scene.fixedColor);
+        button(Tr(L"Elegir color…"),Color,465,408,223);
+        text(Tr(L"Las barras toman los colores de la portada."),32,453,650,Hint);
         page=2;
-        text(L"Acabado de la caja",32,74,400,Heading);
-        check(L"Plástico visible",Plastic,32,108,cfg.plasticPresenceEnabled);
-        slider(L"Intensidad",PlasticAmount,144,0,100,cfg.plasticPresence);
-        check(L"Reflejos",Reflections,32,190,cfg.caseReflectionsEnabled);
-        slider(L"Intensidad",ReflectionAmount,226,0,100,cfg.caseReflections);
-        check(L"Iluminación",Lighting,32,272,cfg.caseLightEnabled);
-        slider(L"Intensidad",LightAmount,308,0,100,cfg.caseLight);
-        text(L"Disco",32,367,160,Heading);
-        check(L"Arcoíris del CD",Rainbow,32,408,cfg.discRainbowEnabled);
-        button(L"Restaurar acabado",ResetFinish,465,404,223);
+        text(Tr(L"Acabado de la caja"),32,74,400,Heading);
+        check(Tr(L"Plástico visible"),Plastic,32,108,cfg.plasticPresenceEnabled);
+        slider(Tr(L"Intensidad"),PlasticAmount,144,0,100,cfg.plasticPresence);
+        check(Tr(L"Reflejos"),Reflections,32,190,cfg.caseReflectionsEnabled);
+        slider(Tr(L"Intensidad"),ReflectionAmount,226,0,100,cfg.caseReflections);
+        check(Tr(L"Iluminación"),Lighting,32,272,cfg.caseLightEnabled);
+        slider(Tr(L"Intensidad"),LightAmount,308,0,100,cfg.caseLight);
+        text(Tr(L"Disco"),32,367,160,Heading);
+        check(Tr(L"Arcoíris del CD"),Rainbow,32,408,cfg.discRainbowEnabled);
+        button(Tr(L"Restaurar acabado"),ResetFinish,465,404,223);
         page=3;
-        check(L"Descargar las imágenes que falten",Online,32,72,cfg.onlineEnabled,650);
+        check(Tr(L"Descargar las imágenes que falten"),Online,32,72,cfg.onlineEnabled,650);
         check(L"MusicBrainz",MusicBrainz,32,108,cfg.useMusicBrainz,215);
         check(L"Coveralia",Coveralia,270,108,cfg.useCoveralia,200);
         const auto regionList=[&](int id,int x,const std::wstring& current,const wchar_t* empty) {
-            auto c=list(id,x,150,168,{empty,L"MX - México",L"US - Estados Unidos",L"CA - Canadá",L"GB - Reino Unido",
-                L"JP - Japón",L"DE - Alemania",L"FR - Francia",L"ES - España",L"BR - Brasil",L"AR - Argentina",
-                L"XE - Europa",L"XW - Mundial"},0);
+            auto c=list(id,x,150,168,{empty,Tr(L"MX - México"),Tr(L"US - Estados Unidos"),Tr(L"CA - Canadá"),Tr(L"GB - Reino Unido"),
+                Tr(L"JP - Japón"),Tr(L"DE - Alemania"),Tr(L"FR - Francia"),Tr(L"ES - España"),Tr(L"BR - Brasil"),Tr(L"AR - Argentina"),
+                Tr(L"XE - Europa"),Tr(L"XW - Mundial")},0);
             if(!current.empty()) {
                 int found=int(SendMessageW(c,CB_FINDSTRING,-1,reinterpret_cast<LPARAM>(current.c_str())));
                 if(found<0) found=int(SendMessageW(c,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(current.c_str())));
                 SendMessageW(c,CB_SETCURSEL,found,0);
             }
         };
-        text(L"Región de MB",32,155,124);
-        regionList(Region,158,cfg.artworkRegion,L"Todas");
-        text(L"Excluir en MB",384,155,126);
-        regionList(Exclude,520,cfg.excludedArtworkRegion,L"Ninguna");
-        check(L"Usar imágenes de mi biblioteca",Library,32,205,cfg.useLibrary,650);
-        text(L"Coloca las imágenes junto a la canción. AIMP permite localizar esa carpeta.",32,239,656,Hint);
-        text(L"cover, back, cd, tray y booklet · JPG, PNG, JPEG o BMP",32,263,656,Hint);
-        check(L"Guardar copias junto a la música sin reemplazar archivos existentes",Beside,32,290,cfg.saveBesideMusic,656);
-        check(L"Personalizar nombres",Names,32,324,false,650);
+        text(Tr(L"Región de MB"),32,155,124);
+        regionList(Region,158,cfg.artworkRegion,Tr(L"Todas"));
+        text(Tr(L"Excluir en MB"),384,155,126);
+        regionList(Exclude,520,cfg.excludedArtworkRegion,Tr(L"Ninguna"));
+        check(Tr(L"Usar imágenes de mi biblioteca"),Library,32,205,cfg.useLibrary,650);
+        text(Tr(L"Coloca las imágenes junto a la canción. AIMP permite localizar esa carpeta."),32,239,656,Hint);
+        text(Tr(L"cover, back, cd, tray y booklet · JPG, PNG, JPEG o BMP"),32,263,656,Hint);
+        check(Tr(L"Guardar copias junto a la música sin reemplazar archivos existentes"),Beside,32,290,cfg.saveBesideMusic,656);
+        check(Tr(L"Personalizar nombres"),Names,32,324,false,650);
         int y=358;
         const auto filename=[&](int id,const wchar_t* label,const std::wstring& name) {
             state->filenames.push_back(text(label,32,y,160));
             state->filenames.push_back(add(L"EDIT",name.c_str(),id,220,y,468,24,WS_BORDER|WS_TABSTOP|ES_AUTOHSCROLL));
             y+=26;
         };
-        filename(FrontName,L"Portada",cfg.frontName);
-        filename(BackName,L"Contraportada",cfg.backName);
+        filename(FrontName,Tr(L"Portada"),cfg.frontName);
+        filename(BackName,Tr(L"Contraportada"),cfg.backName);
         filename(DiscName,L"CD",cfg.discName);
-        filename(TrayName,L"Bandeja",cfg.trayName);
-        filename(BookletName,L"Libreto",cfg.bookletName);
+        filename(TrayName,Tr(L"Bandeja"),cfg.trayName);
+        filename(BookletName,Tr(L"Libreto"),cfg.bookletName);
         page=-1;
-        button(L"Importar ajustes…",Import,24,512,155);
-        button(L"Restaurar ajustes",Restore,190,512,160);
-        button(L"Cancelar",Cancel,413,512,110);
-        button(L"Guardar cambios",Save,534,512,162);
+        text(Tr(L"Idioma"),32,510,170,Heading);
+        list(LanguageChoice,220,504,468,{L"Español",L"English",L"Português (Brasil)",L"Français"},int(cfg.language));
+        button(Tr(L"Importar ajustes…"),Import,24,562,172);
+        button(Tr(L"Restaurar ajustes"),Restore,206,562,174);
+        button(Tr(L"Cancelar"),Cancel,398,562,102);
+        button(Tr(L"Guardar cambios"),Save,510,562,186);
         SetAppearance(hwnd,*state,cfg);
         ShowPage(hwnd,*state);
         Preview(hwnd,*state);
@@ -456,7 +458,7 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wParam,LPARAM lParam) {
         RECT rect{};
         GetClientRect(hwnd,&rect);
         FillRect(dc,&rect,state->background);
-        const int y=state->px(493);
+        const int y=state->px(549);
         RECT line{0,y,rect.right,y+1};
         SetDCBrushColor(dc,kBorder);
         FillRect(dc,&line,static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
@@ -510,7 +512,10 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wParam,LPARAM lParam) {
             OPENFILENAMEW picker{};
             picker.lStructSize=sizeof(picker);
             picker.hwndOwner=hwnd;
-            picker.lpstrFilter=L"Configuración del visualizador\0*.ini\0\0";
+            std::wstring filter=Tr(L"Configuración del visualizador");
+            constexpr wchar_t extensions[]=L"\0*.ini\0";
+            filter.append(extensions,std::size(extensions)-1);
+            picker.lpstrFilter=filter.c_str();
             picker.lpstrFile=path;
             picker.nMaxFile=std::size(path);
             picker.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
@@ -518,10 +523,11 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wParam,LPARAM lParam) {
             ConfigStore previous(path);
             previous.Load();
             auto imported=previous.Snapshot();
+            imported.language=state->original.language;
             imported.musicBrainzContact.clear();
             imported.saveBesideMusic=false;
             if(!state->config->SaveSettings(imported)) {
-                MessageBoxW(hwnd,L"No se pudieron importar los ajustes.",L"Visualizador",MB_OK|MB_ICONERROR);
+                MessageBoxW(hwnd,Tr(L"No se pudieron importar los ajustes."),Tr(L"Visualizador"),MB_OK|MB_ICONERROR);
                 return 0;
             }
             state->committed=true;
@@ -530,13 +536,15 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wParam,LPARAM lParam) {
         }
         if(id==Save) {
             auto cfg=state->config->Snapshot();
+            const auto choice=SendDlgItemMessageW(hwnd,LanguageChoice,CB_GETCURSEL,0,0);
+            if(choice>=0 && size_t(choice)<languageCodes.size()) cfg.language=static_cast<Language>(choice);
             cfg.onlineEnabled=IsChecked(GetDlgItem(hwnd,Online));
             cfg.useMusicBrainz=IsChecked(GetDlgItem(hwnd,MusicBrainz));
             cfg.useCoveralia=IsChecked(GetDlgItem(hwnd,Coveralia));
             if(cfg.onlineEnabled && !cfg.useMusicBrainz && !cfg.useCoveralia) {
                 TabCtrl_SetCurSel(GetDlgItem(hwnd,Tabs),3);
                 ShowPage(hwnd,*state);
-                MessageBoxW(hwnd,L"Elige una fuente de arte o desactiva las descargas.",L"Arte y biblioteca",MB_OK|MB_ICONWARNING);
+                MessageBoxW(hwnd,Tr(L"Elige una fuente de arte o desactiva las descargas."),Tr(L"Arte y biblioteca"),MB_OK|MB_ICONWARNING);
                 return 0;
             }
             cfg.useLibrary=IsChecked(GetDlgItem(hwnd,Library));
@@ -550,20 +558,21 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wParam,LPARAM lParam) {
             cfg.bookletName=Trim(ReadControl(GetDlgItem(hwnd,BookletName)));
             for(const auto* name:{&cfg.frontName,&cfg.backName,&cfg.discName,&cfg.trayName,&cfg.bookletName}) {
                 if(name->empty() || name->find_first_of(L"\\/:*?\"<>|")!=std::wstring::npos || *name==L"." || *name==L"..") {
-                    MessageBoxW(hwnd,L"Escribe un nombre de archivo para cada pieza, sin rutas.",L"Arte y biblioteca",MB_OK|MB_ICONWARNING);
+                    MessageBoxW(hwnd,Tr(L"Escribe un nombre de archivo para cada pieza, sin rutas."),Tr(L"Arte y biblioteca"),MB_OK|MB_ICONWARNING);
                     return 0;
                 }
             }
-            if(!ReadRegionChoice(GetDlgItem(hwnd,Region),L"Todas",cfg.artworkRegion) ||
-               !ReadRegionChoice(GetDlgItem(hwnd,Exclude),L"Ninguna",cfg.excludedArtworkRegion) ||
+            if(!ReadRegionChoice(GetDlgItem(hwnd,Region),Tr(L"Todas"),cfg.artworkRegion) ||
+               !ReadRegionChoice(GetDlgItem(hwnd,Exclude),Tr(L"Ninguna"),cfg.excludedArtworkRegion) ||
                (!cfg.artworkRegion.empty() && cfg.artworkRegion==cfg.excludedArtworkRegion)) {
-                MessageBoxW(hwnd,L"Revisa las regiones de MusicBrainz.",L"Arte y biblioteca",MB_OK|MB_ICONWARNING);
+                MessageBoxW(hwnd,Tr(L"Revisa las regiones de MusicBrainz."),Tr(L"Arte y biblioteca"),MB_OK|MB_ICONWARNING);
                 return 0;
             }
             if(!state->config->SaveSettings(cfg)) {
-                MessageBoxW(hwnd,L"No se pudo guardar la configuración.",L"Visualizador",MB_OK|MB_ICONERROR);
+                MessageBoxW(hwnd,Tr(L"No se pudo guardar la configuración."),Tr(L"Visualizador"),MB_OK|MB_ICONERROR);
                 return 0;
             }
+            SetLanguage(cfg.language);
             state->committed=true;
             DestroyWindow(hwnd);
             return 0;
@@ -644,7 +653,7 @@ HWND SettingsDialog::ShowModeless(const std::shared_ptr<ConfigStore>& config) {
     const int x=work.left+std::max(0L,(work.right-work.left-kWidth)/2);
     const int y=work.top+std::max(0L,(work.bottom-work.top-kHeight)/2);
     HWND hwnd=CreateWindowExW(WS_EX_APPWINDOW|WS_EX_DLGMODALFRAME,kClassName,
-        L"Ajustes de DiscScene",WS_CAPTION|WS_SYSMENU|WS_CLIPCHILDREN,
+        Tr(L"Ajustes de DiscScene"),WS_CAPTION|WS_SYSMENU|WS_CLIPCHILDREN,
         x,y,kWidth,kHeight,nullptr,nullptr,g_hInstance,state.get());
     if(!hwnd) return nullptr;
     state->modeless=true;
@@ -664,7 +673,7 @@ void SettingsDialog::Show(HWND parent,const std::shared_ptr<ConfigStore>& config
     if(!parent || !GetWindowRect(parent,&parentRect)) parentRect={0,0,GetSystemMetrics(SM_CXSCREEN),GetSystemMetrics(SM_CYSCREEN)};
     const int x=parentRect.left+((parentRect.right-parentRect.left)-width)/2;
     const int y=parentRect.top+((parentRect.bottom-parentRect.top)-height)/2;
-    HWND hwnd=CreateWindowExW(WS_EX_DLGMODALFRAME,kClassName,L"Ajustes de DiscScene",
+    HWND hwnd=CreateWindowExW(WS_EX_DLGMODALFRAME,kClassName,Tr(L"Ajustes de DiscScene"),
         WS_CAPTION|WS_SYSMENU|WS_CLIPCHILDREN,x,y,width,height,parent,nullptr,g_hInstance,&state);
     if(!hwnd) return;
     if(parent) EnableWindow(parent,FALSE);

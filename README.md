@@ -14,6 +14,8 @@ Abre la caja del álbum en 3D, gira el CD con el ratón y sigue la letra mientra
 
 DiscScene guarda los ajustes en `DiscScene.ini` y el arte en `Albums`, junto al ejecutable. Para actualizar, cierra la app y extrae la nueva versión en esa misma carpeta.
 
+En **Ajustes → Idioma** puedes elegir español, inglés, portugués de Brasil o francés. Pulsa **Guardar cambios** para aplicar el idioma sin reiniciar.
+
 ## 💿 Explora el álbum
 
 | Vista en perspectiva | Lomo |

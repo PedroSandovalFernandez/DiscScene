@@ -1,5 +1,6 @@
 #pragma once
 #include "Common.h"
+#include "UiText.h"
 
 namespace miau {
 
@@ -12,6 +13,7 @@ struct SceneOptions {
 };
 
 struct ConfigSnapshot {
+    Language language = Language::Spanish;
     SceneOptions scene;
     bool useLibrary=false;
     bool saveBesideMusic=false;

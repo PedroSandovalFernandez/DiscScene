@@ -1172,8 +1172,8 @@ void Renderer::DrawViewControls(Graphics& g,int width,int height,const ViewState
         SolidBrush background(Color(255,18,21,26)); g.FillRectangle(&background,0,0,width,height);
         const int left=std::max(12,(width-740)/2);
         const int field=std::max(90,(std::min(width-24,740)-238)/2);
-        DrawTextCentered(g,L"Álbum",RectF(float(left),10,50,30),13,Color(255,226,231,238));
-        DrawTextCentered(g,L"Artista",RectF(float(left+field+66),10,54,30),13,Color(255,226,231,238));
+        DrawTextCentered(g,Tr(L"Álbum"),RectF(float(left),10,50,30),13,Color(255,226,231,238));
+        DrawTextCentered(g,Tr(L"Artista"),RectF(float(left+field+66),10,54,30),13,Color(255,226,231,238));
         const auto sections=ArtworkSections(width,height);
         for(size_t i=0;i<sections.size();++i) {
             const auto& b=sections[i];
@@ -1181,7 +1181,7 @@ void Renderer::DrawViewControls(Graphics& g,int width,int height,const ViewState
             SolidBrush fill(selected?Color(255,64,91,111):Color(255,39,55,69));
             g.FillRectangle(&fill,b.x,b.y,b.w,b.h);
             const bool pending=view.stagedArtworkDeletions[i] || !view.stagedArtworkUrls[i].empty();
-            const std::wstring label=std::wstring(ArtworkPartNames[i])+(pending?L" *":view.hasArtwork[i]?L"  ✓":L"");
+            const std::wstring label=std::wstring(Tr(ArtworkPartNames[i]))+(pending?L" *":view.hasArtwork[i]?L"  ✓":L"");
             DrawTextCentered(g,label,RectF(float(b.x),float(b.y),float(b.w),float(b.h)),12,
                 Color(255,235,240,245));
         }
@@ -1212,11 +1212,11 @@ void Renderer::DrawViewControls(Graphics& g,int width,int height,const ViewState
             } else DrawTextCentered(g,empty,RectF(float(left),107,float(previewWidth),previewHeight),13,
                 Color(255,195,207,217));
         };
-        DrawTextCentered(g,L"Actual",RectF(float(previewLeft),89,float(previewWidth),18),12,Color(255,220,230,239));
-        DrawTextCentered(g,L"Al guardar",RectF(float(previewLeft+previewWidth+42),89,float(previewWidth),18),12,Color(255,220,230,239));
-        drawPreview(galleryCurrentImage_,previewLeft,L"Vacío");
+        DrawTextCentered(g,Tr(L"Actual"),RectF(float(previewLeft),89,float(previewWidth),18),12,Color(255,220,230,239));
+        DrawTextCentered(g,Tr(L"Al guardar"),RectF(float(previewLeft+previewWidth+42),89,float(previewWidth),18),12,Color(255,220,230,239));
+        drawPreview(galleryCurrentImage_,previewLeft,Tr(L"Vacío"));
         drawPreview(gallerySelectedImage_,previewLeft+previewWidth+42,
-            view.stagedArtworkDeletions[part]?L"Quitar":L"Sin cambio");
+            view.stagedArtworkDeletions[part]?Tr(L"Quitar"):Tr(L"Sin cambio"));
         std::vector<std::filesystem::path> pagePaths;
         const size_t first=size_t(view.bookletPage)*6;
         for(size_t i=first;i<std::min(view.bookletThumbnails.size(),first+6);++i)
@@ -1260,13 +1260,20 @@ void Renderer::DrawViewControls(Graphics& g,int width,int height,const ViewState
             }
             SolidBrush caption(Color(255,24,29,35));
             g.FillRectangle(&caption,b.x,b.y+b.h-60,b.w,60);
-            DrawTextCentered(g,chosen?L"Elegido":L"Elegir",
+            DrawTextCentered(g,chosen?Tr(L"Elegido"):Tr(L"Elegir"),
                 RectF(float(b.x),float(b.y+b.h-23),float(b.w),23),12,Color(255,235,240,245));
             if(index<view.bookletLabels.size() && !view.bookletLabels[index].empty()) {
                 const auto& label=view.bookletLabels[index];
                 const auto split=label.find(L" · ");
                 const auto source=label.substr(0,split);
                 std::wstring detail=split==std::wstring::npos?L"":label.substr(split+3);
+                if(detail.starts_with(L"Release ")) {
+                    detail.replace(0,8,Tr(L"Release "));
+                    for(const auto* suffix:{L" - FIRST",L" - LAST",L" - Tray",L" - Similar a portada",L" - portada a la derecha, usar izquierda"}) {
+                        const auto pos=detail.find(suffix);
+                        if(pos!=std::wstring::npos) detail.replace(pos,wcslen(suffix),Tr(suffix));
+                    }
+                }
                 DrawTextCentered(g,source,
                     RectF(float(b.x+3),float(b.y+b.h-59),float(b.w-6),18),12,
                     Color(255,238,243,250));
@@ -1278,9 +1285,9 @@ void Renderer::DrawViewControls(Graphics& g,int width,int height,const ViewState
         if(!view.artworkStatus.empty())
             DrawTextCentered(g,view.artworkStatus,RectF(8,203,float(width-16),18),12,Color(255,215,225,238));
         if(view.bookletThumbnails.empty() && !view.searchingArtwork) {
-            const auto title=std::wstring(L"Sin resultados para ")+ArtworkPartNames[part];
+            const auto title=std::wstring(Tr(L"Sin resultados para "))+Tr(ArtworkPartNames[part]);
             DrawTextCentered(g,title,RectF(12,float(height/2-20),float(width-24),32),20,Color(255,231,238,245));
-            DrawTextCentered(g,L"Edita el álbum o el artista y pulsa Buscar, o elige un archivo de tu equipo.",
+            DrawTextCentered(g,Tr(L"Edita el álbum o el artista y pulsa Buscar, o elige un archivo de tu equipo."),
                 RectF(12,float(height/2+18),float(width-24),30),14,Color(255,164,182,197));
         }
         const auto actions=ArtworkGalleryActions(width,height);
@@ -1292,20 +1299,20 @@ void Renderer::DrawViewControls(Graphics& g,int width,int height,const ViewState
             bool enabled=true;
             std::wstring label;
             switch(b.action) {
-            case ViewAction::ChooseArtwork: label=L"Elegir archivo…"; break;
-            case ViewAction::PinMusicBrainz: label=L"Edición ▾"; break;
-            case ViewAction::RemoveArtworkPart: label=L"Más opciones ▾"; break;
+            case ViewAction::ChooseArtwork: label=Tr(L"Elegir archivo…"); break;
+            case ViewAction::PinMusicBrainz: label=Tr(L"Edición ▾"); break;
+            case ViewAction::RemoveArtworkPart: label=Tr(L"Más opciones ▾"); break;
             case ViewAction::CorrectBackColor:
                 if(cropDisc) {
                     enabled=!selectedPath.empty();
-                    label=L"Recortar CD";
+                    label=Tr(L"Recortar CD");
                 } else if(colorBack) {
                     enabled=!view.currentArtwork.empty();
                     label=view.backColorCorrected?
-                        L"Desactivar corrección de color":
-                        L"Activar corrección de color";
+                        Tr(L"Desactivar corrección de color"):
+                        Tr(L"Activar corrección de color");
                 }
-                else label=L"Color de bandeja";
+                else label=Tr(L"Color de bandeja");
                 break;
             default: break;
             }
@@ -1315,7 +1322,7 @@ void Renderer::DrawViewControls(Graphics& g,int width,int height,const ViewState
                 enabled?Color(255,235,240,245):Color(110,180,188,196));
         }
         const auto nav=BookletNavigation(width,height);
-        const wchar_t* names[]={L"",L"",L"Guardar cambios",L"Cancelar"};
+        const wchar_t* names[]={L"",L"",Tr(L"Guardar cambios"),Tr(L"Cancelar")};
         for(size_t i=0;i<nav.size();++i) {
             const auto& b=nav[i];
             const bool enabled=i>=2 || (i==0?view.bookletPage>0:
@@ -1337,7 +1344,7 @@ void Renderer::DrawViewControls(Graphics& g,int width,int height,const ViewState
         return;
     }
     const auto buttons=ViewButtons(width,height);
-    const wchar_t* labels[]={L"Frente",L"Trasera",L"Lomo",L"Abrir",L"Dentro",L"CD recto",L"Elegir arte",L"Buscar faltantes",L"Configuración"};
+    const wchar_t* labels[]={Tr(L"Frente"),Tr(L"Trasera"),Tr(L"Lomo"),Tr(L"Abrir"),Tr(L"Dentro"),Tr(L"CD recto"),Tr(L"Elegir arte"),Tr(L"Buscar faltantes"),Tr(L"Configuración")};
     for(size_t i=0;i<buttons.size();++i) {
         const auto& b=buttons[i];
         const bool enabled=(b.action!=ViewAction::Inside || view.canInspectInside) &&
@@ -1359,7 +1366,7 @@ void Renderer::DrawViewControls(Graphics& g,int width,int height,const ViewState
     }
     if(view.active) {
         const auto& first=buttons.front();
-        DrawTextCentered(g,L"Giro en pausa · vuelve en 10 segundos",
+        DrawTextCentered(g,Tr(L"Giro en pausa · vuelve en 10 segundos"),
             RectF(8,float(std::max(0,first.y-25)),float(width-16),22),12,Color(230,187,201,213));
     }
 }
@@ -1518,7 +1525,7 @@ void Renderer::Render(HDC dc, int width, int height, double caseAngleDegrees,
         DrawTextCentered(output,albumYear,RectF(16.0f,stage+footer*0.36f,float(std::max(1,width-32)),footer*0.28f),detailSize,Color(220,167,175,190));
         DrawTextCentered(output,track.artist,RectF(16.0f,stage+footer*0.64f,float(std::max(1,width-32)),footer*0.28f),detailSize,Color(220,167,175,190));
     } else {
-        DrawTextCentered(output,L"Reproduce un archivo local para cargar FRONT / BACK / CD",
+        DrawTextCentered(output,Tr(L"Reproduce un archivo local para cargar FRONT / BACK / CD"),
                          RectF(8.0f,float(stage),float(std::max(1,width-16)),float(footer)),13.0f,Color(180,195,200,210));
     }
     if (pose.fade>0.001f) {

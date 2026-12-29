@@ -69,6 +69,10 @@ std::wstring ConfigStore::JoinExtensions(const std::vector<std::wstring>& values
 
 void ConfigStore::Load() {
     ConfigSnapshot next;
+    const auto code = ReadIniString(iniPath_, L"General", L"Language", L"es");
+    for (size_t i = 0; i < languageCodes.size(); ++i) {
+        if (_wcsicmp(code.c_str(), languageCodes[i]) == 0) next.language = static_cast<Language>(i);
+    }
     next.frontName = ReadIniString(iniPath_, L"Artwork", L"Front", L"cover");
     next.backName  = ReadIniString(iniPath_, L"Artwork", L"Back",  L"back");
     next.discName  = ReadIniString(iniPath_, L"Artwork", L"Disc",  L"cd");
@@ -220,6 +224,7 @@ bool ConfigStore::SaveSettings(const ConfigSnapshot& v) {
     ok &= write(L"OnlineArtwork", L"Region", NormalizeRegion(v.artworkRegion));
     ok &= write(L"OnlineArtwork", L"ExcludeRegion", NormalizeRegion(v.excludedArtworkRegion));
     ok &= write(L"OnlineArtwork", L"TimeoutMs", std::to_wstring(std::clamp<DWORD>(v.networkTimeoutMs, 2000, 30000)));
+    ok &= write(L"General", L"Language", languageCodes.at(static_cast<size_t>(v.language)));
     if (ok) Load();
     return ok;
 }

@@ -182,12 +182,12 @@ void JewelVisualization::EnforceWindowedVisualization(bool blockFullscreen) {
 }
 JewelVisualization::JewelVisualization(IAIMPCore* core, std::shared_ptr<ConfigStore> config)
     : core_(core), config_(std::move(config)), trackReader_(core), onlineDownloader_(core) {
-    artworkDialog_=std::make_unique<ArtworkDialog>(onlineDownloader_,config_,logger_,[this](const std::wstring& status){
+    artworkDialog_=std::make_unique<ArtworkDialog>(onlineDownloader_,config_,logger_,[this](const std::wstring& status, ArtworkPart part){
         loadedDownloadRevision_=0;
-        if(status.find(L"Corrección de color")!=std::wstring::npos) {
+        if(!status.empty() && part==ArtworkPart::Back) {
             d3dRenderer_.ReloadBackArtwork();
             d3dRenderer_.ReloadTrayFallbackColor();
-        } else if(status.find(L"Color del tray")!=std::wstring::npos) {
+        } else if(!status.empty() && part==ArtworkPart::Tray) {
             d3dRenderer_.ReloadTrayFallbackColor();
         }
         if(!status.empty()) {
@@ -330,7 +330,7 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
                 view_.stagedArtworkUrls[part] = choices[index].url;
                 view_.stagedArtworkThumbnails[part] = choices[index].thumbnail;
                 view_.stagedArtworkDeletions[part] = false;
-                view_.artworkStatus = L"Selección pendiente: pulsa Guardar para aplicar los cambios";
+                view_.artworkStatus = Tr(L"Selección pendiente: pulsa Guardar para aplicar los cambios");
                 artworkStatusTouched_ = std::chrono::steady_clock::now();
             }
             return;
@@ -342,8 +342,8 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
             if (action.action == ViewAction::CheckArtwork) {
                 const auto ticket = onlineDownloader_.RequestMusicBrainzArtwork(view_.artworkPart,
                     currentMetadata_, currentFolder_, cfg);
-                view_.artworkStatus = ticket ? L"Buscando en MusicBrainz..." :
-                    L"Activa las descargas y reproduce un álbum local";
+                view_.artworkStatus = ticket ? Tr(L"Buscando en MusicBrainz...") :
+                    Tr(L"Activa las descargas y reproduce un álbum local");
                 artworkStatusTouched_ = std::chrono::steady_clock::now();
                 view_.galleryRequestedPage = -1;
                 return;
@@ -351,15 +351,15 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
 
             if (action.action == ViewAction::StopArtworkSearch) {
                 onlineDownloader_.CancelArtworkSearch(currentFolder_,view_.artworkPart);
-                view_.artworkStatus=std::wstring(L"Búsqueda de ")+
-                    ArtworkPartNames[static_cast<size_t>(view_.artworkPart)]+L" detenida";
+                view_.artworkStatus=std::wstring(Tr(L"Búsqueda de "))+
+                    Tr(ArtworkPartNames[static_cast<size_t>(view_.artworkPart)])+Tr(L" detenida");
                 artworkStatusTouched_=std::chrono::steady_clock::now();
                 return;
             }
 
             if (action.action == ViewAction::RemoveArtworkPart || action.action == ViewAction::RemoveAllArtwork) {
                 if (currentFolder_.empty()) {
-                    view_.artworkStatus = L"Reproduce un álbum local";
+                    view_.artworkStatus = Tr(L"Reproduce un álbum local");
                     artworkStatusTouched_ = std::chrono::steady_clock::now();
                     return;
                 }
@@ -370,9 +370,9 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
                     view_.stagedArtworkUrls[i].clear();
                     view_.stagedArtworkThumbnails[i].clear();
                 }
-                view_.artworkStatus = all ? L"Eliminar todo el arte al pulsar Guardar" :
-                    std::wstring(L"Eliminar ") + ArtworkPartNames[static_cast<size_t>(view_.artworkPart)] +
-                    L" al pulsar Guardar";
+                view_.artworkStatus = all ? Tr(L"Eliminar todo el arte al pulsar Guardar") :
+                    std::wstring(Tr(L"Eliminar ")) + Tr(ArtworkPartNames[static_cast<size_t>(view_.artworkPart)]) +
+                    Tr(L" al pulsar Guardar");
                 artworkStatusTouched_ = std::chrono::steady_clock::now();
                 return;
             }
@@ -380,13 +380,13 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
             if (action.action == ViewAction::OpenMusicBrainz) {
                 if (const auto page = onlineDownloader_.MusicBrainzPage(currentFolder_, &currentMetadata_); !page.empty()) {
                     view_.artworkStatus = OpenMusicBrainzUrl(page) ?
-                        L"Abriendo álbum en MusicBrainz..." : L"No se pudo abrir el navegador";
+                        Tr(L"Abriendo álbum en MusicBrainz...") : Tr(L"No se pudo abrir el navegador");
                 } else {
                     musicBrainzFolder_ = currentFolder_;
                     musicBrainzTicket_ = onlineDownloader_.RequestMusicBrainzPage(
                         currentMetadata_, currentFolder_, cfg);
                     view_.artworkStatus = musicBrainzTicket_ ?
-                        L"Buscando álbum en MusicBrainz..." : L"No se pudo iniciar la búsqueda";
+                        Tr(L"Buscando álbum en MusicBrainz...") : Tr(L"No se pudo iniciar la búsqueda");
                 }
                 artworkStatusTouched_ = std::chrono::steady_clock::now();
                 return;
@@ -396,15 +396,15 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
                 const auto local = onlineDownloader_.ResolveLocal(currentFolder_, cfg);
                 if(view_.artworkPart==ArtworkPart::Tray) {
                     if(local.tray) {
-                        view_.artworkStatus=L"El Tray ya tiene arte; se mantiene transparente";
+                        view_.artworkStatus=Tr(L"El Tray ya tiene arte; se mantiene transparente");
                     } else {
                         COLORREF selected{};
                         if(!ChooseTrayColor(visualizationWindow_,currentFolder_,selected)) return;
                         if(!SaveManualTrayFallbackColor(currentFolder_,selected))
-                            view_.artworkStatus=L"No se pudo guardar el color del tray";
+                            view_.artworkStatus=Tr(L"No se pudo guardar el color del tray");
                         else {
                             d3dRenderer_.ReloadTrayFallbackColor();
-                            view_.artworkStatus=L"Color del tray fallback actualizado";
+                            view_.artworkStatus=Tr(L"Color del tray fallback actualizado");
                             logger_.Line(L"Tray fallback colour changed: "+currentFolder_.wstring());
                         }
                     }
@@ -413,34 +413,34 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
                 }
                 if (view_.artworkPart != ArtworkPart::Back) return;
                 if (!local.back) {
-                    view_.artworkStatus = L"No hay imagen Back";
+                    view_.artworkStatus = Tr(L"No hay imagen Back");
                 } else {
                     BackColorCorrection saved{};
                     if (LoadSavedBackColorCorrection(*local.back, saved)) {
                         if (!DisableAutomaticBackColorCorrection(*local.back)) {
-                            view_.artworkStatus = L"No se pudo desactivar la corrección de color";
+                            view_.artworkStatus = Tr(L"No se pudo desactivar la corrección de color");
                         } else if (!d3dRenderer_.ReloadBackArtwork()) {
-                            view_.artworkStatus = L"Se desactivó la corrección, pero no pude recargar el Back";
+                            view_.artworkStatus = Tr(L"Se desactivó la corrección, pero no pude recargar el Back");
                         } else {
                             d3dRenderer_.ReloadTrayFallbackColor();
                             view_.backColorCorrected = false;
-                            view_.artworkStatus = L"Corrección de color al Back desactivada";
+                            view_.artworkStatus = Tr(L"Corrección de color al Back desactivada");
                             logger_.Line(L"Back color correction disabled: " + local.back->wstring());
                         }
                     } else if (!ClearAutomaticBackColorCorrectionDisabled(*local.back)) {
-                        view_.artworkStatus = L"No se pudo activar la corrección de color";
+                        view_.artworkStatus = Tr(L"No se pudo activar la corrección de color");
                     } else {
                         const auto color = EnsureAutomaticBackColorCorrection(*local.back);
                         if (!color.success) {
                             view_.backColorCorrected = false;
-                            view_.artworkStatus = L"No se aplicó la corrección: " + color.message;
+                            view_.artworkStatus = std::wstring(Tr(L"No se aplicó la corrección: ")) + color.message;
                             logger_.Line(L"Back color correction enable failed: " + color.message);
                         } else if (!d3dRenderer_.ReloadBackArtwork()) {
-                            view_.artworkStatus = L"Se aplicó la corrección, pero no pude recargar el Back";
+                            view_.artworkStatus = Tr(L"Se aplicó la corrección, pero no pude recargar el Back");
                         } else {
                             d3dRenderer_.ReloadTrayFallbackColor();
                             view_.backColorCorrected = true;
-                            view_.artworkStatus = L"Corrección de color al Back aplicada";
+                            view_.artworkStatus = Tr(L"Corrección de color al Back aplicada");
                             logger_.Line(L"Back color correction enabled: " + local.back->wstring());
                         }
                     }
@@ -463,7 +463,7 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
         }
         if (nav[2].Contains(x, y)) {
             if (currentFolder_.empty()) {
-                view_.artworkStatus = L"Reproduce un álbum local";
+                view_.artworkStatus = Tr(L"Reproduce un álbum local");
                 artworkStatusTouched_ = std::chrono::steady_clock::now();
                 return;
             }
@@ -476,7 +476,7 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
             }
 
             if (anySelection && !cfg.onlineEnabled) {
-                view_.artworkStatus = L"Activa las descargas para guardar el arte elegido";
+                view_.artworkStatus = Tr(L"Activa las descargas para guardar el arte elegido");
                 artworkStatusTouched_ = std::chrono::steady_clock::now();
                 return;
             }
@@ -489,7 +489,7 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
                 if (std::none_of(options.begin(), options.end(), [&](const auto& option) {
                     return option.url == selected && std::filesystem::is_regular_file(option.thumbnail);
                 })) {
-                    view_.artworkStatus = L"Una selección ya no está disponible; vuelve a elegirla";
+                    view_.artworkStatus = Tr(L"Una selección ya no está disponible; vuelve a elegirla");
                     artworkStatusTouched_ = std::chrono::steady_clock::now();
                     return;
                 }
@@ -502,12 +502,12 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
                     const auto part = static_cast<ArtworkPart>(i);
                     if (const auto& file = ArtworkForPart(local, part); file &&
                         !RecycleAlbumArtwork(*file, currentFolder_, part == ArtworkPart::Front)) {
-                        view_.artworkStatus = L"No se pudo enviar una imagen a la Papelera";
+                        view_.artworkStatus = Tr(L"No se pudo enviar una imagen a la Papelera");
                         artworkStatusTouched_ = std::chrono::steady_clock::now();
                         return;
                     }
                     if (!onlineDownloader_.SetManualDeletion(currentFolder_, part, true)) {
-                        view_.artworkStatus = L"No se pudo guardar la eliminación del arte";
+                        view_.artworkStatus = Tr(L"No se pudo guardar la eliminación del arte");
                         artworkStatusTouched_ = std::chrono::steady_clock::now();
                         return;
                     }
@@ -523,14 +523,14 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
 
             if (anySelection && !onlineDownloader_.SelectArtworkBatch(currentMetadata_, currentFolder_, cfg,
                 view_.stagedArtworkUrls)) {
-                view_.artworkStatus = L"No se pudo iniciar la descarga del arte elegido";
+                view_.artworkStatus = Tr(L"No se pudo iniciar la descarga del arte elegido");
                 artworkStatusTouched_ = std::chrono::steady_clock::now();
                 return;
             }
 
             view_.bookletGallery = false;
-            view_.artworkStatus = anySelection ? L"Guardando el arte elegido..." :
-                anyDeletion ? L"Arte enviado a la Papelera" : L"Sin cambios en el arte";
+            view_.artworkStatus = anySelection ? Tr(L"Guardando el arte elegido...") :
+                anyDeletion ? Tr(L"Arte enviado a la Papelera") : Tr(L"Sin cambios en el arte");
             artworkStatusTouched_ = std::chrono::steady_clock::now();
             return;
         }
@@ -561,7 +561,7 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
         if (b.action == ViewAction::ChooseArtwork) {
             if (transitioning_ || currentFolder_.empty()) return;
             if(artworkDialog_) artworkDialog_->Show(currentMetadata_,currentFolder_);
-            view_.artworkStatus=L"Ventana de arte abierta";
+            view_.artworkStatus=Tr(L"Ventana de arte abierta");
             artworkStatusTouched_=std::chrono::steady_clock::now();
             return;
         }
@@ -585,9 +585,9 @@ void WINAPI JewelVisualization::Click(int x, int y, int button) {
             checkingArtwork_ = artworkCheckTicket_ != 0;
             refreshingArtwork_ = false;
             view_.artworkStatus = checkingArtwork_ ?
-                L"Buscando solo las piezas faltantes con los filtros actuales..." :
-                !artworkMissingBeforeCheck_ ? L"El álbum ya tiene las cinco imágenes" :
-                L"Activa las descargas y reproduce un álbum local";
+                Tr(L"Buscando solo las piezas faltantes con los filtros actuales...") :
+                !artworkMissingBeforeCheck_ ? Tr(L"El álbum ya tiene las cinco imágenes") :
+                Tr(L"Activa las descargas y reproduce un álbum local");
             artworkStatusTouched_ = std::chrono::steady_clock::now();
             return;
         }
@@ -755,7 +755,7 @@ void JewelVisualization::UpdateView(double dt) {
         const auto detail = onlineDownloader_.Result(currentFolder_);
         view_.artworkStatus = refreshingArtwork_ ? detail :
             detail.find(L"Sin edición completa") != std::wstring::npos ? detail :
-            found ? L"Imágenes nuevas: " + std::to_wstring(found) : L"No se encontró arte adicional";
+            found ? std::wstring(Tr(L"Imágenes nuevas: ")) + std::to_wstring(found) : Tr(L"No se encontró arte adicional");
         artworkStatusTouched_ = now;
         checkingArtwork_ = false;
         refreshingArtwork_ = false;
@@ -767,7 +767,7 @@ void JewelVisualization::UpdateView(double dt) {
             auto page = onlineDownloader_.MusicBrainzPage(currentFolder_, &currentMetadata_);
             if (page.empty()) page = MusicBrainzSearchUrl(currentMetadata_, currentFolder_);
             view_.artworkStatus = OpenMusicBrainzUrl(page) ?
-                L"Abriendo álbum en MusicBrainz..." : L"No se pudo abrir el navegador";
+                Tr(L"Abriendo álbum en MusicBrainz...") : Tr(L"No se pudo abrir el navegador");
             artworkStatusTouched_ = now;
         }
         musicBrainzFolder_.clear();
@@ -1089,7 +1089,7 @@ void JewelVisualization::RefreshArtworkIfNeeded(const ConfigSnapshot& config, bo
                 L"; revision=" + std::to_wstring(downloadRevision));
 
             if(backCorrectionAppliedNow) {
-                view_.artworkStatus=L"Corrección de color al Back aplicada";
+                view_.artworkStatus=Tr(L"Corrección de color al Back aplicada");
                 artworkStatusTouched_=now;
             }
 
@@ -1168,7 +1168,7 @@ void WINAPI JewelVisualization::Draw(HCANVAS dc, PAIMPVisualData data) {
         d3dRenderer_.SetArtworkTuning(config);
         if(backCorrection_.valid() && backCorrection_.wait_for(std::chrono::seconds(0))==std::future_status::ready) {
             if(backCorrection_.get()) {
-                view_.artworkStatus=L"Corrección de color al Back aplicada";
+                view_.artworkStatus=Tr(L"Corrección de color al Back aplicada");
                 artworkStatusTouched_=std::chrono::steady_clock::now();
             }
             loadedConfigRevision_=0; // re-resolve so the Back now loads (corrected or as-is)
@@ -1318,8 +1318,8 @@ void WINAPI JewelVisualization::Draw(HCANVAS dc, PAIMPVisualData data) {
             DeleteObject(bg);
             SetBkMode(dc,TRANSPARENT);
             SetTextColor(dc,RGB(255,220,220));
-            const std::wstring detail=d3dRenderer_.LastError().empty()?L"ERROR SIN DETALLE: el renderer D3D11 devolvió false.":d3dRenderer_.LastError();
-            std::wstring msg=L"DiscScene\n\nNo se pudo renderizar la escena 3D.\n\n"+detail;
+            const std::wstring detail=d3dRenderer_.LastError().empty()?Tr(L"ERROR SIN DETALLE: el renderer D3D11 devolvió false."):d3dRenderer_.LastError();
+            std::wstring msg=std::wstring(L"DiscScene\n\n")+Tr(L"No se pudo renderizar la escena 3D.")+L"\n\n"+detail;
             RECT textRc{32,32,width_-32,height_-32};
             DrawTextW(dc,msg.c_str(),-1,&textRc,DT_LEFT|DT_TOP|DT_WORDBREAK);
         }

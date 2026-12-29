@@ -675,9 +675,9 @@ std::unique_ptr<Gdiplus::Bitmap> CreateFallbackArt(bool disc,
     Gdiplus::FontFamily fallback(L"Segoe UI");
     const Gdiplus::FontFamily& family=marker.GetLastStatus()==Gdiplus::Ok?marker:fallback;
     const Gdiplus::REAL inset=disc?115.0f:95.0f;
-    DrawMarkerText(graphics,family,MarkerText(artist,L"ARTISTA"),
+    DrawMarkerText(graphics,family,MarkerText(artist,Tr(L"ARTISTA")),
         Gdiplus::RectF(inset,120.0f,side-2*inset,245.0f));
-    DrawMarkerText(graphics,family,MarkerText(album,L"ÁLBUM"),
+    DrawMarkerText(graphics,family,MarkerText(album,Tr(L"ÁLBUM")),
         Gdiplus::RectF(inset,665.0f,side-2*inset,245.0f));
     Gdiplus::Pen rule(Gdiplus::Color(255,disc?100:176,disc?104:176,disc?108:176),2.0f);
     graphics.DrawLine(&rule,165.0f,380.0f,859.0f,380.0f);
@@ -2115,7 +2115,7 @@ void D3D11PrototypeRenderer::DrawTrackFooter(HDC dc,int width,int height,const T
             drawLine(track->artist,stage+int(textFooter*0.68f),textBottom-3,RGB(167,175,190));
         }
     } else {
-        drawLine(L"Esperando música · reproduce algo en Spotify, AIMP o el navegador",stage,height,RGB(195,200,210));
+        drawLine(Tr(L"Esperando música · reproduce algo en Spotify, AIMP o el navegador"),stage,height,RGB(195,200,210));
     }
     SetBkMode(dc,oldMode);
     SelectObject(dc,oldFont);
